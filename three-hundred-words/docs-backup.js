@@ -45,8 +45,11 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
  }
  function bodyText(document){
   const content=document.body?.content;
-  if(!Array.isArray(content)||content.some(e=>!e.paragraph||e.paragraph.elements.some(x=>!x.textRun)))throw Error('Backup document structure changed; backup paused to protect it.');
-  return content.flatMap(e=>e.paragraph.elements.map(x=>x.textRun.content)).join('');
+  if(!Array.isArray(content)||!content.length)throw Error('Backup document body unavailable; no changes made.');
+  // Google Docs starts the body with a section-break structural element.
+  const paragraphs=content.filter((e,i)=>!(i===0&&e.sectionBreak&&e.endIndex===1));
+  if(!paragraphs.length||paragraphs.some(e=>!e.paragraph||!Array.isArray(e.paragraph.elements)||e.paragraph.elements.some(x=>typeof x.textRun?.content!=='string')))throw Error('Backup document structure changed; backup paused to protect it.');
+  return paragraphs.flatMap(e=>e.paragraph.elements.map(x=>x.textRun.content)).join('');
  }
  async function digest(text){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')}
  async function backup(force=false){
