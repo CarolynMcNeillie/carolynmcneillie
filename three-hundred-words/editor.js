@@ -19,8 +19,41 @@ function queueCache(d){dirty.add(d);if(!cacheTimer)cacheTimer=setTimeout(flushCa
 function flushCache(){clearTimeout(cacheTimer);cacheTimer=0;for(let d of dirty)cache(d);if(record(selected).pending&&!dirty.has(selected)&&$('status').textContent==='Saving…')setStatus('Saved on device')}
 function queueUpdate(){if(!updateTimer)updateTimer=setTimeout(()=>{updateTimer=0;update()},180)}
 function setStatus(t){if($('status').textContent!==t)$('status').textContent=t}
-let lastBadge=null;
-function updateBadge(){const done=words(record(today()).text)>=goal;if(done===lastBadge)return;lastBadge=done;try{const result=done?navigator.setAppBadge?.(1):navigator.clearAppBadge?.();result?.catch(()=>{})}catch{}}
+let lastBadge=null,badgeEnabled=false;
+const badgeKey='three-hundred-home-badge';
+try{badgeEnabled=localStorage.getItem(badgeKey)==='yes'}catch{}
+const badgeButton=document.createElement('button'),badgeNote=document.createElement('p');
+badgeButton.type='button';badgeButton.className='action';badgeNote.className='note';
+$('backup').before(badgeButton,badgeNote);
+const badgeSupported=typeof navigator.setAppBadge==='function'&&typeof navigator.clearAppBadge==='function'&&typeof Notification!=='undefined';
+function badgeControls(){
+ badgeButton.hidden=!badgeSupported;
+ badgeButton.textContent=badgeEnabled?'Disable Home Screen badge':'Enable Home Screen badge';
+ badgeNote.textContent=!badgeSupported?'Home Screen badges are available on supported installed web apps.':badgeEnabled?'A red 1 means today’s 300 words are due. The badge updates while the app is open.':'Optional: show a red 1 on your app icon until you reach 300 words.';
+}
+function updateBadge(force=false){
+ if(!badgeSupported||!badgeEnabled||Notification.permission!=='granted')return;
+ const due=words(record(today()).text)<goal;
+ if(!force&&due===lastBadge)return;
+ lastBadge=due;
+ try{Promise.resolve(due?navigator.setAppBadge(1):navigator.clearAppBadge()).catch(()=>{lastBadge=null})}catch{lastBadge=null}
+}
+badgeButton.onclick=async()=>{
+ if(!badgeSupported)return;
+ if(badgeEnabled){
+  badgeEnabled=false;lastBadge=null;
+  try{localStorage.removeItem(badgeKey)}catch{}
+  try{await navigator.clearAppBadge()}catch{}
+  badgeControls();return;
+ }
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){badgeNote.textContent='Badge permission was not granted. You can enable notifications and badges in your device settings.';return}
+  badgeEnabled=true;try{localStorage.setItem(badgeKey,'yes')}catch{}
+  badgeControls();updateBadge(true);
+ }catch{badgeNote.textContent='Could not enable the badge. Open Three Hundred from your Home Screen and try again.'}
+};
+badgeControls();
 function update(){updateBadge();let n=words(record(selected).text);if(n===lastCount)return;lastCount=n;$('count').textContent=n.toLocaleString();$('message').textContent=n>=goal?'You showed up. Keep going, if you like.':n===0?'A little every day.':(goal-n)+' more to your daily minimum.';$('orb').style.setProperty('--p',Math.min(n/goal,1));$('orb').classList.toggle('done',n>=goal)}
 function applyLock(){const locked=selected!==today();editor.readOnly=locked;editor.classList.toggle('hidden',locked);$('reading').classList.toggle('hidden',!locked);$('locked').classList.toggle('hidden',!locked);$('back').classList.toggle('hidden',!locked);if(locked)$('reading').textContent=record(selected).text}
 function openDay(d){if(cacheTimer)flushCache();selected=d;setView('write');$('weekday').textContent=fmt(d,{weekday:'long',year:'numeric'});$('date').textContent=fmt(d,{month:'long',day:'numeric'});$('back').classList.toggle('hidden',d===today());editor.value=record(d).text;editor.scrollTop=0;applyLock();$('status').textContent=record(d).pending?(dirty.has(d)?'Saving…':'Saved on device'):connected?'Synced':'On this device';update()}
@@ -84,7 +117,7 @@ function theme(t){document.documentElement.classList.toggle('night',t==='night')
 document.addEventListener('focusout',()=>{if(cacheTimer)flushCache();if(deferredLoad){deferredLoad=false;load()}});
 window.addEventListener('pagehide',flushCache);window.addEventListener('online',load);window.addEventListener('focus',()=>{if(document.activeElement!==editor&&!document.hidden)load()});let day=today(),midnightTimer;
 function checkDay(){let now=today();if(now!==day){day=now;flushCache();if(view==='write'){if(selected!==now){editor.blur();applyLock()}update()}else render();updateBadge()}clearTimeout(midnightTimer);let next=new Date();next.setHours(24,0,0,0);midnightTimer=setTimeout(checkDay,Math.max(50,next-Date.now()+50))}
-window.addEventListener('focus',checkDay);checkDay();document.addEventListener('visibilitychange',()=>{if(document.hidden){flushCache();for(let d in entries)if(entries[d].pending)sync(d)}else{checkDay();load()}});$('restore').disabled=!verified;editor.disabled=!verified;openDay(today());load();
+window.addEventListener('focus',()=>{checkDay();updateBadge(true)});checkDay();document.addEventListener('visibilitychange',()=>{if(document.hidden){flushCache();for(let d in entries)if(entries[d].pending)sync(d)}else{checkDay();load();updateBadge(true)}});$('restore').disabled=!verified;editor.disabled=!verified;openDay(today());load();
 
 return {flushCache,hasPending:()=>Object.values(entries).some(r=>r.pending),hasDirty:()=>dirty.size>0};
 }
