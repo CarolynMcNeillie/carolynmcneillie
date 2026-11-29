@@ -22,7 +22,16 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
   const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers}});
   active(g);
   if(response.status===401){reset('Google authorization expired. Reconnect to resume backups.');throw Error('Authorization expired')}
-  if(!response.ok)throw Error('Google API '+response.status);
+  if(!response.ok){
+   const error=await response.json().catch(()=>({}));
+   const api=url.startsWith(drive)?'Google Drive':'Google Docs';
+   const reason=error.error?.details?.find(d=>d.reason)?.reason||error.error?.errors?.[0]?.reason||error.error?.status||'';
+   if(response.status===403){
+    if(['SERVICE_DISABLED','accessNotConfigured'].includes(reason))throw Error(api+' API is not enabled in your Google Cloud project');
+    if(['ACCESS_TOKEN_SCOPE_INSUFFICIENT','insufficientPermissions'].includes(reason)){reset('Google did not grant the requested file permission. Reconnect and allow access to files created by Three Hundred.');throw Error('Missing file permission')}
+   }
+   throw Error(api+' API '+response.status+(reason?' ('+reason+')':'')+(error.error?.message?' — '+error.error.message:''));
+  }
   return response.json();
  }
  function showLink(){if(!docId)return;link.href='https://docs.google.com/document/d/'+encodeURIComponent(docId)+'/edit';link.hidden=false}
@@ -75,7 +84,7 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
   if(busy||auth.currentUser?.uid!==uid)return;
   busy=true;controls();status('Connecting to Google…');
   try{
-   const provider=new GoogleAuthProvider();provider.addScope(scope);
+   const provider=new GoogleAuthProvider();provider.addScope(scope);provider.setCustomParameters({prompt:'consent'});
    const result=await reauthenticateWithPopup(auth.currentUser,provider);
    if(result.user.uid!==uid)throw Error('Use the same Google account as Three Hundred');
    token=GoogleAuthProvider.credentialFromResult(result)?.accessToken;
