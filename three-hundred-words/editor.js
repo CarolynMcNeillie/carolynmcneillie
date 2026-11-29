@@ -120,5 +120,5 @@ window.addEventListener('pagehide',flushCache);window.addEventListener('online',
 function checkDay(){let now=today();if(now!==day){day=now;flushCache();if(view==='write'){if(selected!==now){editor.blur();applyLock()}update()}else render();updateBadge()}clearTimeout(midnightTimer);let next=new Date();next.setHours(24,0,0,0);midnightTimer=setTimeout(checkDay,Math.max(50,next-Date.now()+50))}
 window.addEventListener('focus',()=>{checkDay();updateBadge(true)});checkDay();document.addEventListener('visibilitychange',()=>{if(document.hidden){flushCache();for(let d in entries)if(entries[d].pending)sync(d)}else{checkDay();load();updateBadge(true)}});$('restore').disabled=!verified;editor.disabled=!verified;openDay(today());load();
 
-return {flushCache,hasPending:()=>Object.values(entries).some(r=>r.pending),hasDirty:()=>dirty.size>0};
+return {flushCache,backupVersion:()=>JSON.stringify(Object.keys(entries).sort().map(d=>[d,entries[d].revision||0,entries[d].updated||0])),hasPending:()=>Object.values(entries).some(r=>r.pending),hasDirty:()=>dirty.size>0};
 }
