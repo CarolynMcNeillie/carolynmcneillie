@@ -12,9 +12,9 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
  connect.textContent='Connect Google Docs';now.textContent='Back up now';stop.textContent='Pause Google Docs backup';
  link.className='back';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open backup document';link.hidden=true;
  box.append(heading,note,connect,now,stop,link);$('backup').after(box);
- let token=null,busy=false,timer=null,docId=null,generation=0,needsBackup=true;
+ let token=null,busy=false,timer=null,docId=null,generation=0,lastVersion=null;
  function status(t){note.textContent=t}
- function controls(){connect.hidden=!!token;now.hidden=stop.hidden=!token;now.disabled=busy;connect.disabled=busy}
+ function controls(){connect.classList.toggle('hidden',!!token);now.classList.toggle('hidden',!token);stop.classList.toggle('hidden',!token);now.disabled=busy;connect.disabled=busy}
  function reset(message){generation++;token=null;clearInterval(timer);timer=null;status(message);controls()}
  function active(g){if(generation!==g||!token||auth.currentUser?.uid!==uid)throw Error('Backup paused')}
  async function request(url,options={},g=generation){
@@ -40,9 +40,10 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
   return content.flatMap(e=>e.paragraph.elements.map(x=>x.textRun.content)).join('');
  }
  async function digest(text){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')}
- async function backup(){
+ async function backup(force=false){
   if(!token||busy||document.hidden||auth.currentUser?.uid!==uid)return;
   if(editor.hasPending()||editor.hasDirty()){status('Waiting for your writing to sync before backing up.');return}
+  const version=editor.backupVersion();if(!force&&lastVersion===version)return;
   busy=true;controls();const g=generation;
   try{
    if(!docId){docId=await findDoc(g);showLink()}
@@ -55,7 +56,7 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
    const next=title+'\n\n'+entries.map(r=>r.date+'\n\n'+r.text).join('\n\n──────────\n\n')+'\n';
    const hash=await digest(old),nextHash=await digest(next);
    let previous=null;try{previous=JSON.parse(localStorage.getItem(key)||'null')}catch{}
-   if(old===next){try{localStorage.setItem(key,JSON.stringify({id:docId,hash:nextHash}))}catch{}status('Backup up to date.');return}
+   if(old===next){try{localStorage.setItem(key,JSON.stringify({id:docId,hash:nextHash}))}catch{}lastVersion=version;status('Backup up to date.');return}
    if(old!=='\n'&&(!previous||previous.id!==docId||previous.hash!==hash)){status('Backup paused: this document has changed or was backed up on another device. Your document was not overwritten.');return}
    const end=current.body.content.at(-1).endIndex-1;
    if(!current.revisionId)throw Error('No document revision available; no changes made.');
@@ -66,7 +67,7 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
    const actual=await request(docs+'/'+encodeURIComponent(docId),{},g);
    if(bodyText(actual)!==next)throw Error('Backup verification differs; automatic updates paused.');
    try{localStorage.setItem(key,JSON.stringify({id:docId,hash:nextHash}))}catch{}
-   status('Backed up '+entries.length+' entries · '+new Date().toLocaleTimeString());
+   lastVersion=version;status('Backed up '+entries.length+' entries · '+new Date().toLocaleTimeString());
   }catch(e){if(g===generation)status('Backup not completed: '+e.message+'. Your writing is still saved separately in Three Hundred.')}
   finally{busy=false;controls()}
  }
@@ -79,12 +80,12 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
    if(result.user.uid!==uid)throw Error('Use the same Google account as Three Hundred');
    token=GoogleAuthProvider.credentialFromResult(result)?.accessToken;
    if(!token)throw Error('No Google access token returned');
-   generation++;status('Connected. This dedicated backup document is managed by Three Hundred; make a copy before editing it.');
+   generation++;lastVersion=null;status('Connected. This dedicated backup document is managed by Three Hundred; make a copy before editing it.');
    clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)backup()},pause);
   }catch(e){reset('Could not connect Google Docs ('+(e.code||e.message)+'). Your writing is unaffected.')}
   finally{busy=false;controls();if(token)backup()}
  };
- now.onclick=backup;stop.onclick=()=>reset('Backup paused. The Google document is unchanged.');
+ now.onclick=()=>backup(true);stop.onclick=()=>reset('Backup paused. The Google document is unchanged.');
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token)backup()});
  window.addEventListener('online',()=>{if(token)backup()});
  status('Optional: authorize access only to files Three Hundred creates. Backups run while the app is open and Google authorization remains active.');controls();
