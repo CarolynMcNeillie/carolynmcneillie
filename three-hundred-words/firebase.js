@@ -1,7 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,reauthenticateWithPopup,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDocsFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import {startEditor} from './editor.js';
+import {setupDocsBackup} from './docs-backup.js';
 const app=initializeApp({
  apiKey:"AIzaSyANlCzgT5cSdL_R8chQ2w0ji-pKOdnGRJU",
  authDomain:"three-hundred-7e2a1.firebaseapp.com",
@@ -29,6 +30,7 @@ persistenceReady.then(persisted=>onAuthStateChanged(auth,user=>{
  activeUid=user.uid;
  $('login').classList.add('hidden');$('app').classList.remove('hidden');$('navigation').classList.remove('hidden');
  editor=startEditor({uid:user.uid,auth,db,collection,doc,getDocsFromServer,runTransaction});
+ setupDocsBackup({auth,uid:user.uid,db,collection,getDocsFromServer,GoogleAuthProvider,reauthenticateWithPopup,editor});
 }));
 $('logout').onclick=async()=>{
  editor?.flushCache();
