@@ -68,8 +68,21 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
    const next=title+'\n\n'+entries.map(r=>r.date+'\n\n'+r.text).join('\n\n──────────\n\n')+'\n';
    const hash=await digest(old),nextHash=await digest(next);
    let previous=null;try{previous=JSON.parse(localStorage.getItem(key)||'null')}catch{}
-   if(old===next){try{localStorage.setItem(key,JSON.stringify({id:docId,hash:nextHash}))}catch{}lastVersion=version;status('Backup up to date.');return}
-   if(old!=='\n'&&(!previous||previous.id!==docId||previous.hash!==hash)){status('Backup paused: this document has changed or was backed up on another device. Your document was not overwritten.');return}
+   const metadata=await request(drive+'/'+encodeURIComponent(docId)+'?fields=appProperties',{},g);
+   const sharedHash=metadata.appProperties?.threeHundredBackupHash;
+   async function remember(verifiedHash){
+    await request(drive+'/'+encodeURIComponent(docId)+'?fields=id',{method:'PATCH',body:JSON.stringify({appProperties:{threeHundredBackupHash:verifiedHash}})},g);
+    try{localStorage.setItem(key,JSON.stringify({id:docId,hash:verifiedHash}))}catch{}
+   }
+   if(old===next){if(sharedHash!==nextHash)await remember(nextHash);lastVersion=version;status('Backup up to date.');return}
+   const recognized=sharedHash===hash||(!sharedHash&&previous?.id===docId&&previous.hash===hash);
+   if(old!=='\n'&&!recognized){
+    if(!force){status('Backup paused: an unverified document change was found. Tap Back up now to review recovery options.');return}
+    if(!confirm('The existing backup cannot be verified. Three Hundred can preserve a separate copy of it in Google Drive before updating the original from your synced writing. Continue?'))return;
+    const copy=await request(drive+'/'+encodeURIComponent(docId)+'/copy?fields=id,appProperties',{method:'POST',body:JSON.stringify({name:title+' — preserved copy '+new Date().toISOString(),appProperties:{threeHundred:null,threeHundredBackupHash:null}})},g);
+    if(!copy.id||copy.id===docId)throw Error('Could not verify preserved copy');
+    if(copy.appProperties?.threeHundred)await request(drive+'/'+encodeURIComponent(copy.id)+'?fields=id',{method:'PATCH',body:JSON.stringify({appProperties:{threeHundred:null,threeHundredBackupHash:null}})},g);
+   }
    const end=current.body.content.at(-1).endIndex-1;
    if(!current.revisionId)throw Error('No document revision available; no changes made.');
    const requests=[];if(end>1)requests.push({deleteContentRange:{range:{startIndex:1,endIndex:end}}});
@@ -78,7 +91,7 @@ export function setupDocsBackup({auth,uid,db,collection,getDocsFromServer,Google
    await request(docs+'/'+encodeURIComponent(docId)+':batchUpdate',{method:'POST',body:JSON.stringify({writeControl:{requiredRevisionId:current.revisionId},requests})},g);
    const actual=await request(docs+'/'+encodeURIComponent(docId),{},g);
    if(bodyText(actual)!==next)throw Error('Backup verification differs; automatic updates paused.');
-   try{localStorage.setItem(key,JSON.stringify({id:docId,hash:nextHash}))}catch{}
+   await remember(nextHash);
    lastVersion=version;status('Backed up '+entries.length+' entries · '+new Date().toLocaleTimeString());
   }catch(e){if(g===generation)status('Backup not completed: '+e.message+'. Your writing is still saved separately in Three Hundred.')}
   finally{busy=false;controls()}
