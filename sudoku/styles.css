@@ -16,13 +16,48 @@
   --rule-width: 1px;
   color-scheme: dark;
 }
-[data-theme="orbit"] {
-  --surface: #53152e;
-  --text: #fff2e6;
-  --match: #732043;
+[data-mode="dark"] {
+  color-scheme: dark;
+  --surface: var(--tone-dark);
+  --text: var(--tone-light);
+}
+[data-mode="light"] {
+  color-scheme: light;
+  --surface: var(--tone-light);
+  --text: var(--tone-dark);
+}
+[data-theme="orbit"] { --tone-dark: #53152e; --tone-light: #fff2e6; }
+[data-theme="poolside"] { --tone-dark: #211a16; --tone-light: #fff2e6; }
+[data-theme="sea-glass"] { --tone-dark: #812d21; --tone-light: #bbdceb; }
+[data-theme="evergreen"] { --tone-dark: #1c4036; --tone-light: #f2ead4; }
+[data-theme="indigo"] { --tone-dark: #182c56; --tone-light: #f3e8cf; }
+[data-theme="brick"] { --tone-dark: #732d23; --tone-light: #fff0dc; }
+[data-theme="juniper"] { --tone-dark: #254638; --tone-light: #d6e6d5; }
+[data-theme="ink"] { --tone-dark: #292b2c; --tone-light: #f2f0e8; }
+[data-theme="cobalt"] { --tone-dark: #182c7a; --tone-light: #fff0a8; }
+[data-theme="marigold"] { --tone-dark: #19304d; --tone-light: #ffc928; }
+[data-theme="poppy"] { --tone-dark: #9f2638; --tone-light: #ffe1d8; }
+[data-theme="limon"] { --tone-dark: #27411e; --tone-light: #d8f36a; }
+
+[data-theme] {
+  --match: color-mix(in srgb, var(--text) 10%, var(--surface));
   --error: #ad102f;
+  --error-text: #fff2e6;
   --selected: var(--text);
   --selected-text: var(--surface);
+  --rule: color-mix(in srgb, var(--text) 75%, var(--surface));
+  --frame: var(--rule);
+  --division: var(--text);
+  --clue: color-mix(in srgb, var(--text) 95%, var(--surface));
+  --guide: color-mix(in srgb, var(--text) 5%, var(--surface));
+  --focus: color-mix(in srgb, var(--text) 12%, var(--surface));
+  --hover: var(--match);
+}
+
+[data-theme="orbit"][data-mode="dark"] {
+  --match: #732043;
+  --error: #ad102f;
+  --error-text: var(--tone-light);
   --rule: color-mix(in srgb, var(--text) 23%, var(--surface));
   --frame: color-mix(in srgb, var(--text) 32%, var(--surface));
   --division: color-mix(in srgb, var(--text) 75%, var(--surface));
@@ -129,7 +164,7 @@ svg {
 .cell button.guide { background: var(--guide); }
 .cell button.focus { background: var(--focus); box-shadow: inset 0 0 0 2px currentColor; }
 .cell button.match { background: var(--match); }
-.cell button.bad { background: var(--error); color: var(--text); }
+.cell button.bad { background: var(--error); color: var(--error-text, var(--text)); }
 @media (hover:hover) {
   .cell button.guide:hover { background: var(--guide); }
   .cell button.focus:hover { background: var(--focus); }
@@ -252,3 +287,12 @@ svg {
 .feedback-surface { position: absolute; inset: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .feedback-target:has(.action) { margin-top: 14px; }
 .feedback-target .action { margin-top: 0; }
+
+.theme-row { min-height: 52px; padding-inline: 10px; }
+.theme-current { margin-inline-start: auto; font-size: .875rem; }
+.theme-swatch {
+  flex: 0 0 48px;
+  height: 24px;
+  border: 1px solid var(--frame);
+  background: linear-gradient(90deg, var(--swatch-surface) 0 50%, var(--swatch-text) 50% 100%);
+}
