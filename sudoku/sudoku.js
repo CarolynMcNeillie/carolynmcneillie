@@ -1,0 +1,490 @@
+import { complete, digits, levels, move, peer, start } from './game.js';
+import { createPlayClock } from './clock.js';
+import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js';
+
+const storageKey = 'sudoku1';
+const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
+const titles = { menu: 'Menu', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Solved', 'new-game': 'New game' };
+const preferences = [
+  ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
+  ['guides', 'Highlight row, column and box'], ['touch', 'Haptics'],
+];
+const tools = [['Undo', 'Undo2'], ['Erase', 'Eraser'], ['Notes', 'Pencil']];
+
+const main = document.querySelector('main');
+const board = document.querySelector('#board');
+const keypad = document.querySelector('#digits');
+const toolBar = document.querySelector('#tools');
+const difficulty = document.querySelector('#difficulty');
+const difficultyLabel = document.querySelector('#difficulty-label');
+const dialog = document.querySelector('.panel');
+const title = document.querySelector('#panel-title');
+const panelBody = document.querySelector('#panel-body');
+
+let state = load();
+let panel = '';
+let rank = 0;
+let scoreRequest;
+let returnFocus;
+let switchNumber = 0;
+let lastSave = Date.now();
+const clock = createPlayClock(elapsed => {
+  state.game.ms += elapsed;
+  state.total += elapsed;
+});
+
+function load() {
+  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.game?.values?.length === 81 && saved.game.clues?.length === 81 &&
+        saved.game.answer?.length === 81 && saved.game.notes?.length === 81 &&
+        Array.isArray(saved.game.history) && levels[saved.game.level]) {
+      return { ...defaults, ...saved };
+    }
+  } catch {
+    // The game can still be played when browser storage is unavailable.
+  }
+  return { ...defaults, game: start(0) };
+}
+
+function save() {
+  lastSave = Date.now();
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+}
+
+function formatTime(ms) {
+  const seconds = Math.floor(ms / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const fields = [Math.floor(seconds / 60) % 60, seconds % 60];
+  if (hours) fields.unshift(hours);
+  return fields.map(value => String(value).padStart(2, '0')).join(':');
+}
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', './icons.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+function button(label, action, className = '', symbol) {
+  const element = node('button', className);
+  element.type = 'button';
+  element.dataset.action = action;
+  if (symbol) element.append(icon(symbol));
+  element.append(label);
+  return element;
+}
+function pressed(element, active) {
+  element.setAttribute('aria-pressed', String(active));
+}
+function feedbackTarget(control, className = '') {
+  const container = node('div', 'feedback-target ' + className);
+  container.append(control);
+  if (nativeSwitches) {
+    const id = 'feedback-' + ++switchNumber;
+    const input = node('input', 'feedback-switch');
+    input.type = 'checkbox';
+    input.id = id;
+    input.tabIndex = -1;
+    input.setAttribute('switch', '');
+    input.setAttribute('aria-hidden', 'true');
+    const label = node('label', 'feedback-surface');
+    label.htmlFor = id;
+    label.setAttribute('aria-hidden', 'true');
+    container.append(input, label);
+  }
+  return container;
+}
+function updateFeedback(control, enabled) {
+  const label = control.parentElement.querySelector('.feedback-surface');
+  if (label) label.hidden = !(enabled && state.touch && !control.disabled);
+}
+
+const cells = Array.from({length: 81}, (_, index) => {
+  const control = button('', 'cell');
+  control.dataset.value = index;
+  board.append(feedbackTarget(control, 'cell'));
+  return { control, contents: '', label: '' };
+});
+const numberButtons = digits.map(digit => {
+  const control = button(String(digit), 'digit');
+  control.dataset.value = digit;
+  keypad.append(feedbackTarget(control));
+  return control;
+});
+const toolButtons = tools.map(([name, symbol]) => {
+  const control = button(name, 'tool', '', symbol);
+  control.dataset.value = name;
+  toolBar.append(feedbackTarget(control));
+  return control;
+});
+
+function renderBoard() {
+  const game = state.game;
+  const guide = state.guides && game.focus != null;
+  const available = new Set(digits.filter(digit => !complete(game, digit)));
+
+  cells.forEach(({control}, index) => {
+    const value = game.values[index];
+    const mask = game.notes[index];
+    const wrong = Boolean(state.errors && value && value !== game.answer[index]);
+    const focus = guide && index === game.focus;
+    const matching = value === game.digit && game.mode !== 'Erase';
+    control.classList.toggle('clue', Boolean(game.clues[index]));
+    control.classList.toggle('bad', wrong);
+    control.classList.toggle('focus', focus);
+    control.classList.toggle('guide', guide && !focus && peer(index, game.focus));
+    control.classList.toggle('match', matching);
+
+    const cell = cells[index];
+    const signature = value ? String(value) : mask ? mask + ':' + game.digit : '';
+    if (signature !== cell.contents) {
+      cell.contents = signature;
+      if (value) control.textContent = value;
+      else if (!mask) control.textContent = '';
+      else {
+        const notes = node('small', 'notes');
+        for (const digit of digits) {
+          notes.append(node('b', digit === game.digit ? 'lit' : '', mask & (1 << digit) ? digit : ''));
+        }
+        control.replaceChildren(notes);
+      }
+    }
+    const content = value || (mask ? 'notes ' + digits.filter(digit => mask & (1 << digit)).join(' ') : 'blank');
+    const label = `Row ${Math.floor(index / 9) + 1} column ${index % 9 + 1} ${content}${wrong ? ' incorrect' : ''}`;
+    if (cell.label !== label) control.setAttribute('aria-label', cell.label = label);
+    updateFeedback(control, !game.won);
+  });
+
+  for (const control of numberButtons) {
+    const digit = Number(control.dataset.value);
+    control.classList.toggle('done', !available.has(digit));
+    pressed(control, digit === game.digit && game.mode !== 'Erase');
+    updateFeedback(control, !game.won);
+  }
+  for (const control of toolButtons) {
+    const name = control.dataset.value;
+    control.disabled = name === 'Undo' && (!game.history.length || game.won);
+    if (name !== 'Undo') pressed(control, name === game.mode);
+    updateFeedback(control, !game.won);
+  }
+  difficultyLabel.textContent = levels[game.level];
+  difficulty.setAttribute('aria-label', levels[game.level] + ' difficulty. Choose a new puzzle');
+}
+
+function suspend() {
+  clock.stop();
+  save();
+}
+
+function begin() {
+  if (document.hidden || panel || state.game.won) return;
+  if (!state.game.started) {
+    state.game.started = true;
+    state.played++;
+  }
+  clock.action();
+}
+
+// Focus and visibility events only suspend. A foreground game action resumes.
+window.addEventListener('blur', suspend);
+window.addEventListener('pagehide', suspend);
+document.addEventListener('freeze', suspend);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspend();
+});
+setInterval(() => {
+  if (!clock.running) return;
+  if (document.hidden || !document.hasFocus()) {
+    suspend();
+    return;
+  }
+  clock.sample();
+  if (!clock.running || Date.now() - lastSave >= 5000) save();
+}, 1000);
+
+async function feedback(cue, nativeTap) {
+  const messages = [];
+  const playback = state.sound ? playAudio(cue).then(
+    () => 'Chime playback started.',
+    error => error.name === 'NotAllowedError' ? 'The browser blocked sound playback.' :
+      error.name === 'AbortError' ? '' : 'The chime could not play.',
+  ) : null;
+  if (state.touch) {
+    if (nativeTap) messages.push('Native switch tapped. Haptics depend on your device settings.');
+    else if (navigator.vibrate?.(24)) messages.push('Haptic pulse requested.');
+    else messages.push('Haptics are unavailable for this action on your device.');
+  }
+  if (playback) messages.unshift(await playback);
+  return messages.filter(Boolean).join(' ') || 'Enable sound or haptics first.';
+}
+
+function gameAction(action, value, nativeTap) {
+  const game = state.game;
+  if (game.won) {
+    openPanel('solved');
+    return;
+  }
+  begin();
+  let cue;
+  if (action === 'cell') {
+    cue = move(game, Number(value));
+    if (cue === 'win') {
+      suspend();
+      game.won = true;
+      state.wins++;
+      state.best[game.level] = Math.min(state.best[game.level] ?? Infinity, game.ms);
+      openPanel('solved');
+    }
+  } else if (action === 'digit') {
+    game.digit = Number(value);
+    if (game.mode === 'Erase') game.mode = '';
+  } else if (value === 'Undo') {
+    if (game.history.length) [game.values, game.notes, game.digit] = game.history.pop();
+  } else {
+    game.mode = game.mode === value ? '' : value;
+  }
+  feedback(cue === 'wrong' && !state.errors ? 'place' : cue, nativeTap);
+  renderBoard();
+  save();
+}
+
+function newGame(level) {
+  suspend();
+  state.game = start(level);
+  closePanel(false);
+  renderBoard();
+  save();
+}
+
+function closePanel(advance = true) {
+  if (panel === 'solved' && advance) {
+    newGame(state.game.level);
+    return;
+  }
+  scoreRequest?.abort();
+  panel = '';
+  dialog.close();
+  // Hidden time never resumes merely because a dialog closed.
+  if (returnFocus instanceof HTMLElement && returnFocus.isConnected) {
+    returnFocus.focus({ preventScroll: true });
+  }
+}
+
+function openPanel(name) {
+  suspend();
+  scoreRequest?.abort();
+  if (!dialog.open) returnFocus = document.activeElement;
+  panel = name;
+  if (name === 'scores') rank = state.game.level;
+  renderPanel();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  title.focus({ preventScroll: true });
+}
+
+function panelButton(label, action, symbol, value) {
+  const control = button(label, action, 'panel-row', symbol);
+  if (value !== undefined) control.dataset.value = value;
+  return control;
+}
+
+function renderPanel() {
+  const game = state.game;
+  panelBody.replaceChildren();
+  title.textContent = titles[panel];
+  if (panel === 'menu') {
+    const menu = node('nav', 'game-menu');
+    menu.setAttribute('aria-label', 'Game menu');
+    menu.append(panelButton('Statistics', 'panel', 'ChartColumn', 'stats'),
+      panelButton('Scoreboard', 'panel', 'Trophy', 'scores'),
+      panelButton('Settings', 'panel', 'Settings2', 'settings'),
+      panelButton(state.sound ? 'Mute sound' : 'Enable sound', 'preference', state.sound ? 'Volume2' : 'VolumeX', 'sound'));
+    if (game.won) menu.append(panelButton('View result', 'panel', 'Check', 'solved'));
+    panelBody.append(menu);
+  } else if (panel === 'new-game') {
+    if (game.started && !game.won) panelBody.append(node('p', '', 'Choosing a level replaces this puzzle.'));
+    levels.forEach((level, index) => panelBody.append(panelButton(level, 'new-game', 'Plus', index)));
+  } else if (panel === 'settings') {
+    for (const [key, label] of preferences) {
+      const control = panelButton(label, 'preference', null, key);
+      control.setAttribute('role', 'switch');
+      control.setAttribute('aria-checked', state[key]);
+      control.append(node('span', 'switch-shape'));
+      panelBody.append(control);
+    }
+    const test = button('Test feedback', 'test', 'action primary');
+    panelBody.append(feedbackTarget(test));
+    updateFeedback(test, true);
+    panelBody.append(node('p', '', 'Choose a digit and tap an empty square. Tap a filled square to select its digit. Tap your own selected entry again to erase it.'));
+  } else if (panel === 'stats') {
+    const stats = [
+      ['Games played', state.played], ['Wins', state.wins],
+      ['Win rate', Math.round(100 * state.wins / (state.played || 1)) + '%'], ['Time played', formatTime(state.total)],
+      ...levels.map((label, index) => [label + ' best', state.best[index] == null ? '—' : formatTime(state.best[index])]),
+    ];
+    for (const [label, value] of stats) {
+      const row = node('div', 'panel-row');
+      row.append(label, node('b', '', value));
+      panelBody.append(row);
+    }
+    panelBody.append(node('p', '', 'Stats on this device'));
+  } else if (panel === 'solved') {
+    const result = node('div', 'result-time');
+    result.append(node('span', '', levels[game.level]), node('strong', '', formatTime(game.ms)));
+    panelBody.append(result);
+    if (state.best[game.level] === game.ms) panelBody.append(node('p', '', 'Personal best'));
+    if (game.posted) panelBody.append(button('View scoreboard', 'view-scores', 'action'));
+    else {
+      const form = node('form');
+      const label = node('label', '', 'Nickname for the public scoreboard');
+      label.htmlFor = 'nickname';
+      const nickname = node('input');
+      nickname.id = nickname.name = 'nickname';
+      nickname.required = true;
+      nickname.maxLength = 18;
+      nickname.autocomplete = 'nickname';
+      nickname.value = state.name || '';
+      const post = button('Post time', '', 'action primary');
+      post.type = 'submit';
+      form.append(label, nickname, post);
+      form.addEventListener('submit', submitScore);
+      panelBody.append(form);
+    }
+    const next = button('New game', 'panel', 'action');
+    next.dataset.value = 'new-game';
+    panelBody.append(next);
+  } else if (panel === 'scores') {
+    const tabs = node('nav', 'score-levels');
+    tabs.setAttribute('aria-label', 'Scoreboard difficulty');
+    levels.forEach((name, index) => {
+      const control = button(name, 'score-level');
+      control.dataset.value = index;
+      pressed(control, rank === index);
+      tabs.append(control);
+    });
+    const records = node('div');
+    records.id = 'score-rows';
+    records.setAttribute('aria-live', 'polite');
+    panelBody.append(tabs, records);
+    loadScores(records);
+  }
+  const status = node('p', 'status');
+  status.id = 'panel-status';
+  status.setAttribute('role', 'status');
+  panelBody.append(status);
+}
+
+async function loadScores(records) {
+  scoreRequest?.abort();
+  const request = new AbortController();
+  scoreRequest = request;
+  records.textContent = 'Loading…';
+  try {
+    const response = await fetch(scoresUrl + '?level=' + rank, { signal: request.signal });
+    if (!response.ok) throw new Error('Scoreboard unavailable');
+    const scores = await response.json();
+    if (request.signal.aborted) return;
+    records.textContent = scores.length ? '' : 'No times yet. Solve a puzzle to post the first one.';
+    scores.forEach(({name, ms}, index) => {
+      const row = node('div', 'panel-row');
+      row.append(node('span', '', `${index + 1}. ${name}`), node('b', '', formatTime(ms)));
+      records.append(row);
+    });
+  } catch {
+    if (!request.signal.aborted) records.textContent = 'Scores are unavailable right now.';
+  }
+}
+
+async function submitScore(event) {
+  event.preventDefault();
+  const game = state.game;
+  const name = new FormData(event.currentTarget).get('nickname').trim();
+  const submit = event.currentTarget.querySelector('[type=submit]');
+  const status = document.querySelector('#panel-status');
+  if (!name || submit.disabled || game.posted) return;
+  submit.disabled = true;
+  status.textContent = 'Saving…';
+  try {
+    const response = await fetch(scoresUrl, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, id: game.id, level: game.level, ms: Math.round(game.ms)}),
+    });
+    if (!response.ok) throw new Error('Could not save score');
+    game.posted = true;
+    state.name = name;
+    save();
+    if (panel === 'solved' && state.game === game) openPanel('scores');
+  } catch {
+    status.textContent = 'Could not save your time. Please try again.';
+    submit.disabled = false;
+  }
+}
+
+function route(control, nativeTap = false) {
+  if (control.disabled) return;
+  if (control.dataset.panel) {
+    openPanel(control.dataset.panel);
+    return;
+  }
+  const { action, value } = control.dataset;
+  if (['cell', 'digit', 'tool'].includes(action)) {
+    if (!panel) gameAction(action, value, nativeTap);
+  } else if (action === 'panel') openPanel(value);
+  else if (action === 'view-scores') openPanel('scores');
+  else if (action === 'new-game') newGame(Number(value));
+  else if (action === 'score-level') {
+    rank = Number(value);
+    panelBody.querySelectorAll('[data-action="score-level"]').forEach(tab => pressed(tab, Number(tab.dataset.value) === rank));
+    loadScores(document.querySelector('#score-rows'));
+  } else if (action === 'test') {
+    const status = document.querySelector('#panel-status');
+    feedback('next', nativeTap).then(message => { status.textContent = message; });
+  } else if (action === 'preference') {
+    state[value] = !state[value];
+    if (value === 'sound') {
+      if (state.sound) playAudio('next').catch(() => {
+        const status = document.querySelector('#panel-status');
+        if (status) status.textContent = 'The browser could not play the sound preview.';
+      });
+      else stopAudio();
+    }
+    if (panel === 'settings') {
+      control.setAttribute('aria-checked', state[value]);
+      updateFeedback(panelBody.querySelector('[data-action=test]'), true);
+    } else if (value === 'sound') {
+      control.replaceChildren(icon(state.sound ? 'Volume2' : 'VolumeX'), state.sound ? 'Mute sound' : 'Enable sound');
+    }
+    renderBoard();
+    save();
+  }
+}
+
+main.addEventListener('click', event => {
+  const control = event.target.closest('button');
+  if (control) route(control);
+});
+main.addEventListener('change', event => {
+  if (event.target.matches('.feedback-switch')) {
+    route(event.target.parentElement.querySelector('button'), true);
+  }
+});
+main.addEventListener('keydown', event => {
+  if (!panel && digits.includes(Number(event.key)) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    gameAction('digit', event.key, false);
+  }
+});
+document.querySelector('#close-panel').addEventListener('click', () => closePanel());
+dialog.addEventListener('cancel', event => { event.preventDefault(); closePanel(); });
+
+if (state.sound) preloadAudio();
+renderBoard();

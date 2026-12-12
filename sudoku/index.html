@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#53152e">
+  <meta name="description" content="Play Sudoku at your own pace.">
+  <title>Sudoku</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./sudoku.js"></script>
+</head>
+<body>
+  <main class="sudoku-game" data-theme="orbit">
+    <section class="game" aria-label="Sudoku game">
+      <header class="folio-header">
+        <h1>Sudoku</h1>
+        <div class="folio-controls">
+          <button id="difficulty" type="button" data-panel="new-game" aria-haspopup="dialog">
+            <span id="difficulty-label">Easy</span><svg aria-hidden="true"><use href="./icons.svg#ChevronDown"></use></svg>
+          </button>
+          <button id="menu" type="button" data-panel="menu" aria-label="Open menu" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="./icons.svg#Menu"></use></svg>
+          </button>
+        </div>
+      </header>
+      <div id="board" class="board" role="group" aria-label="Sudoku board"></div>
+      <div id="digits" class="digits" role="group" aria-label="Numbers"></div>
+      <div id="tools" class="tools" role="group" aria-label="Editing tools"></div>
+      <noscript><p>Enable JavaScript to play Sudoku.</p></noscript>
+    </section>
+    <dialog class="panel" aria-labelledby="panel-title">
+      <article class="panel-content">
+        <header class="panel-header">
+          <h2 id="panel-title" tabindex="-1"></h2>
+          <button id="close-panel" type="button" aria-label="Close">
+            <svg aria-hidden="true"><use href="./icons.svg#X"></use></svg>
+          </button>
+        </header>
+        <div id="panel-body"></div>
+      </article>
+    </dialog>
+  </main>
+</body>
+</html>
