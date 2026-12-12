@@ -3,8 +3,22 @@ import { createPlayClock } from './clock.js';
 import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js';
 
 const storageKey = 'sudoku1';
+const themes = {
+  orbit: { name: 'Orbit', dark: '#53152e', light: '#fff2e6' },
+  poolside: { name: 'Espresso', dark: '#211a16', light: '#fff2e6' },
+  'sea-glass': { name: 'Poolside', dark: '#812d21', light: '#bbdceb' },
+  evergreen: { name: 'Evergreen', dark: '#1c4036', light: '#f2ead4' },
+  indigo: { name: 'Indigo', dark: '#182c56', light: '#f3e8cf' },
+  brick: { name: 'Brick', dark: '#732d23', light: '#fff0dc' },
+  juniper: { name: 'Juniper', dark: '#254638', light: '#d6e6d5' },
+  ink: { name: 'Ink', dark: '#292b2c', light: '#f2f0e8' },
+  cobalt: { name: 'Cobalt', dark: '#182c7a', light: '#fff0a8' },
+  marigold: { name: 'Marigold', dark: '#19304d', light: '#ffc928' },
+  poppy: { name: 'Poppy', dark: '#9f2638', light: '#ffe1d8' },
+  limon: { name: 'Limon', dark: '#27411e', light: '#d8f36a' },
+};
 const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
-const titles = { menu: 'Menu', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Solved', 'new-game': 'New game' };
+const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Solved', 'new-game': 'New game' };
 const preferences = [
   ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
   ['guides', 'Highlight row, column and box'], ['touch', 'Haptics'],
@@ -12,6 +26,7 @@ const preferences = [
 const tools = [['Undo', 'Undo2'], ['Erase', 'Eraser'], ['Notes', 'Pencil']];
 
 const main = document.querySelector('main');
+const isThemePreview = main.hasAttribute('data-theme-preview');
 const board = document.querySelector('#board');
 const keypad = document.querySelector('#digits');
 const toolBar = document.querySelector('#tools');
@@ -22,6 +37,7 @@ const title = document.querySelector('#panel-title');
 const panelBody = document.querySelector('#panel-body');
 
 let state = load();
+applyTheme(state.theme);
 let panel = '';
 let rank = 0;
 let scoreRequest;
@@ -34,7 +50,7 @@ const clock = createPlayClock(elapsed => {
 });
 
 function load() {
-  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false };
+  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark' };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.game?.values?.length === 81 && saved.game.clues?.length === 81 &&
@@ -46,6 +62,16 @@ function load() {
     // The game can still be played when browser storage is unavailable.
   }
   return { ...defaults, game: start(0) };
+}
+
+function applyTheme(key, mode = state.mode) {
+  const theme = Object.hasOwn(themes, key) ? key : 'orbit';
+  const appearance = mode === 'light' ? 'light' : 'dark';
+  state.theme = theme;
+  state.mode = appearance;
+  main.dataset.theme = theme;
+  main.dataset.mode = appearance;
+  document.querySelector('meta[name=theme-color]').content = themes[theme][appearance];
 }
 
 function save() {
@@ -307,10 +333,30 @@ function renderPanel() {
     menu.setAttribute('aria-label', 'Game menu');
     menu.append(panelButton('Statistics', 'panel', 'ChartColumn', 'stats'),
       panelButton('Scoreboard', 'panel', 'Trophy', 'scores'),
-      panelButton('Settings', 'panel', 'Settings2', 'settings'),
+      panelButton('Settings', 'panel', 'Settings2', 'settings'));
+    const theme = panelButton('Theme', 'panel', 'Palette', 'themes');
+    theme.append(node('span', 'theme-current', themes[state.theme].name));
+    menu.append(theme,
       panelButton(state.sound ? 'Mute sound' : 'Enable sound', 'preference', state.sound ? 'Volume2' : 'VolumeX', 'sound'));
     if (game.won) menu.append(panelButton('View result', 'panel', 'Check', 'solved'));
     panelBody.append(menu);
+  } else if (panel === 'themes') {
+    const modeToggle = panelButton('Dark mode', 'theme-mode');
+    modeToggle.setAttribute('role', 'switch');
+    modeToggle.setAttribute('aria-checked', state.mode === 'dark');
+    modeToggle.append(node('span', 'switch-shape'));
+    panelBody.append(modeToggle);
+    for (const [key, theme] of Object.entries(themes)) {
+      const control = panelButton(theme.name, 'theme', null, key);
+      control.classList.add('theme-row');
+      const swatch = node('span', 'theme-swatch');
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.setProperty('--swatch-surface', theme[state.mode]);
+      swatch.style.setProperty('--swatch-text', theme[state.mode === 'dark' ? 'light' : 'dark']);
+      control.append(swatch);
+      pressed(control, state.theme === key);
+      panelBody.append(control);
+    }
   } else if (panel === 'new-game') {
     if (game.started && !game.won) panelBody.append(node('p', '', 'Choosing a level replaces this puzzle.'));
     levels.forEach((level, index) => panelBody.append(panelButton(level, 'new-game', 'Plus', index)));
@@ -343,7 +389,8 @@ function renderPanel() {
     result.append(node('span', '', levels[game.level]), node('strong', '', formatTime(game.ms)));
     panelBody.append(result);
     if (state.best[game.level] === game.ms) panelBody.append(node('p', '', 'Personal best'));
-    if (game.posted) panelBody.append(button('View scoreboard', 'view-scores', 'action'));
+    if (isThemePreview) panelBody.append(node('p', '', 'Scores stay out of the live scoreboard in this preview.'));
+    else if (game.posted) panelBody.append(button('View scoreboard', 'view-scores', 'action'));
     else {
       const form = node('form');
       const label = node('label', '', 'Nickname for the public scoreboard');
@@ -385,6 +432,10 @@ function renderPanel() {
 }
 
 async function loadScores(records) {
+  if (isThemePreview) {
+    records.textContent = 'The live scoreboard is separate from this theme preview.';
+    return;
+  }
   scoreRequest?.abort();
   const request = new AbortController();
   scoreRequest = request;
@@ -440,6 +491,16 @@ function route(control, nativeTap = false) {
   if (['cell', 'digit', 'tool'].includes(action)) {
     if (!panel) gameAction(action, value, nativeTap);
   } else if (action === 'panel') openPanel(value);
+  else if (action === 'theme' && Object.hasOwn(themes, value)) {
+    applyTheme(value);
+    panelBody.querySelectorAll('[data-action=theme]').forEach(choice => pressed(choice, choice.dataset.value === value));
+    save();
+  } else if (action === 'theme-mode') {
+    applyTheme(state.theme, state.mode === 'dark' ? 'light' : 'dark');
+    save();
+    renderPanel();
+    panelBody.querySelector('[data-action="theme-mode"]')?.focus({ preventScroll: true });
+  }
   else if (action === 'view-scores') openPanel('scores');
   else if (action === 'new-game') newGame(Number(value));
   else if (action === 'score-level') {
