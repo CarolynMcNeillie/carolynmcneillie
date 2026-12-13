@@ -245,6 +245,10 @@ svg {
 }
 .panel-row b, .result-time strong { font-variant-numeric: tabular-nums; }
 .game-menu .panel-row { justify-content: start; gap: 14px; min-height: 52px; font-size: 1.125rem; }
+.install-help { font-size: 1rem; line-height: 1.5; }
+.install-help p { margin: 0 0 12px; }
+.install-help ol { margin: 0; padding-inline-start: 24px; }
+.install-help li + li { margin-top: 10px; }
 .action { width: 100%; margin-top: 14px; border: var(--rule-width) solid var(--frame); border-radius: 0; }
 .action.primary { border-color: var(--selected); font-weight: 600; }
 .switch-shape {

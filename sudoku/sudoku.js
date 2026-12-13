@@ -13,7 +13,7 @@ const themes = {
 };
 const defaultCustomColors = { dark: '#53152e', light: '#fff2e6', error: '#ad102f' };
 const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
-const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game' };
+const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game', 'install-help': 'Add to Home Screen' };
 const preferences = [
   ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
   ['guides', 'Highlight row, column and box'], ['touch', 'Haptics'],
@@ -32,6 +32,14 @@ const title = document.querySelector('#panel-title');
 const panelBody = document.querySelector('#panel-body');
 
 let state = load();
+let deferredInstallPrompt;
+const installedMode = window.matchMedia('(display-mode: standalone)');
+const isInstalled = () => installedMode.matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; });
 state.customColors = { ...defaultCustomColors, ...(state.customColors || {}) };
 for (const key of Object.keys(defaultCustomColors)) {
   if (!/^#[0-9a-f]{6}$/i.test(state.customColors[key])) state.customColors[key] = defaultCustomColors[key];
@@ -385,8 +393,26 @@ function renderPanel() {
     theme.append(node('span', 'theme-current', themes[state.theme].name));
     menu.append(theme,
       panelButton(state.sound ? 'Mute sound' : 'Enable sound', 'preference', state.sound ? 'Volume2' : 'VolumeX', 'sound'));
+    const install = panelButton(isInstalled() ? 'Already on Home Screen' : 'Add to Home Screen', 'install', isInstalled() ? 'Check' : 'Plus');
+    install.disabled = isInstalled();
+    menu.append(install);
     if (game.won) menu.append(panelButton('View result', 'panel', 'Check', 'solved'));
     panelBody.append(menu);
+  } else if (panel === 'install-help') {
+    const help = node('section', 'install-help');
+    help.append(node('p', '', 'Your browser needs you to confirm before Sudoku is added.'));
+    const steps = node('ol');
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      steps.append(node('li', '', 'Tap your browser’s Share button.'));
+      steps.append(node('li', '', 'Choose “Add to Home Screen.”'));
+      steps.append(node('li', '', 'Tap “Add.” In Safari, you can turn on “Open as Web App” first.'));
+    } else {
+      steps.append(node('li', '', 'Open your browser’s menu.'));
+      steps.append(node('li', '', 'Choose “Install app” or “Add to Home Screen.”'));
+      steps.append(node('li', '', 'Confirm the installation.'));
+    }
+    help.append(steps);
+    panelBody.append(help);
   } else if (panel === 'themes') {
     const modeToggle = panelButton('Dark mode', 'theme-mode');
     modeToggle.setAttribute('role', 'switch');
@@ -607,6 +633,19 @@ function route(control, nativeTap = false) {
     panelBody.querySelector('[data-action="theme-mode"]')?.focus({ preventScroll: true });
   }
   else if (action === 'view-scores') openPanel('scores');
+  else if (action === 'install') {
+    if (isInstalled()) return;
+    if (!deferredInstallPrompt) {
+      openPanel('install-help');
+      return;
+    }
+    const installPrompt = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    installPrompt.prompt();
+    installPrompt.userChoice.then(({ outcome }) => {
+      if (outcome === 'accepted') closePanel();
+    });
+  }
   else if (action === 'new-game') newGame(Number(value));
   else if (action === 'score-level') {
     rank = Number(value);
