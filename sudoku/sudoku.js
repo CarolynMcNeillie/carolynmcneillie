@@ -402,7 +402,7 @@ function renderPanel() {
     const help = node('section', 'install-help');
     help.append(node('p', '', 'Your browser needs you to confirm before Sudoku is added.'));
     const steps = node('ol');
-    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
       steps.append(node('li', '', 'Tap your browser’s Share button.'));
       steps.append(node('li', '', 'Choose “Add to Home Screen.”'));
       steps.append(node('li', '', 'Tap “Add.” In Safari, you can turn on “Open as Web App” first.'));
