@@ -7,16 +7,11 @@ const themes = {
   orbit: { name: 'Orbit', dark: '#53152e', light: '#fff2e6' },
   poolside: { name: 'Espresso', dark: '#211a16', light: '#fff2e6' },
   'sea-glass': { name: 'Poolside', dark: '#812d21', light: '#bbdceb' },
-  evergreen: { name: 'Evergreen', dark: '#1c4036', light: '#f2ead4' },
-  indigo: { name: 'Indigo', dark: '#182c56', light: '#f3e8cf' },
-  brick: { name: 'Brick', dark: '#732d23', light: '#fff0dc' },
   juniper: { name: 'Juniper', dark: '#254638', light: '#d6e6d5' },
-  ink: { name: 'Ink', dark: '#292b2c', light: '#f2f0e8' },
-  cobalt: { name: 'Cobalt', dark: '#182c7a', light: '#fff0a8' },
   marigold: { name: 'Marigold', dark: '#19304d', light: '#ffc928' },
-  poppy: { name: 'Poppy', dark: '#9f2638', light: '#ffe1d8' },
-  limon: { name: 'Limon', dark: '#27411e', light: '#d8f36a' },
+  custom: { name: 'Custom', dark: '#53152e', light: '#fff2e6' },
 };
+const defaultCustomColors = { dark: '#53152e', light: '#fff2e6', error: '#ad102f' };
 const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
 const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game' };
 const preferences = [
@@ -37,6 +32,10 @@ const title = document.querySelector('#panel-title');
 const panelBody = document.querySelector('#panel-body');
 
 let state = load();
+state.customColors = { ...defaultCustomColors, ...(state.customColors || {}) };
+for (const key of Object.keys(defaultCustomColors)) {
+  if (!/^#[0-9a-f]{6}$/i.test(state.customColors[key])) state.customColors[key] = defaultCustomColors[key];
+}
 applyTheme(state.theme);
 let panel = '';
 let rank = 0;
@@ -50,7 +49,7 @@ const clock = createPlayClock(elapsed => {
 });
 
 function load() {
-  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark' };
+  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark', customColors: { ...defaultCustomColors } };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.game?.values?.length === 81 && saved.game.clues?.length === 81 &&
@@ -71,7 +70,54 @@ function applyTheme(key, mode = state.mode) {
   state.mode = appearance;
   main.dataset.theme = theme;
   main.dataset.mode = appearance;
-  document.querySelector('meta[name=theme-color]').content = themes[theme][appearance];
+  if (theme === 'custom') {
+    const { dark, light, error } = state.customColors;
+    main.style.setProperty('--tone-dark', dark);
+    main.style.setProperty('--tone-light', light);
+    main.style.setProperty('--error', error);
+    main.style.setProperty('--error-text', contrastText(error));
+  } else {
+    main.style.removeProperty('--tone-dark');
+    main.style.removeProperty('--tone-light');
+    main.style.removeProperty('--error');
+    main.style.removeProperty('--error-text');
+  }
+  document.querySelector('meta[name=theme-color]').content =
+    theme === 'custom' ? state.customColors[appearance] : themes[theme][appearance];
+}
+
+function luminance(hex) {
+  const rgb = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const linear = rgb.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+  return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+}
+
+function contrastRatio(first, second) {
+  const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (values[0] + .05) / (values[1] + .05);
+}
+
+function contrastText(color) {
+  return contrastRatio(color, '#ffffff') >= contrastRatio(color, '#000000') ? '#ffffff' : '#000000';
+}
+
+function updateCustomSwatch(swatch) {
+  swatch.style.setProperty('--swatch-surface', state.customColors.dark);
+  swatch.style.setProperty('--swatch-text', state.customColors.light);
+  swatch.style.setProperty('--swatch-error', state.customColors.error);
+}
+
+function updateCustomContrast(note) {
+  const textRatio = contrastRatio(state.customColors.dark, state.customColors.light);
+  const errorRatio = Math.min(
+    contrastRatio(state.customColors.error, state.customColors.dark),
+    contrastRatio(state.customColors.error, state.customColors.light),
+  );
+  const warnings = [];
+  if (textRatio < 4.5) warnings.push(`Text contrast is ${textRatio.toFixed(1)}:1; choose darker and lighter colours with more contrast.`);
+  if (errorRatio < 3) warnings.push('The error colour may blend into one of the surfaces.');
+  note.textContent = warnings.join(' ') || `Text contrast: ${textRatio.toFixed(1)}:1. The error colour is distinct from both surfaces.`;
+  note.classList.toggle('low-contrast', warnings.length > 0);
 }
 
 function save() {
@@ -352,12 +398,46 @@ function renderPanel() {
       control.classList.add('theme-row');
       const swatch = node('span', 'theme-swatch');
       swatch.setAttribute('aria-hidden', 'true');
-      swatch.style.setProperty('--swatch-surface', theme[state.mode]);
-      swatch.style.setProperty('--swatch-text', theme[state.mode === 'dark' ? 'light' : 'dark']);
+      if (key === 'custom') {
+        swatch.classList.add('custom-swatch');
+        updateCustomSwatch(swatch);
+      } else {
+        swatch.style.setProperty('--swatch-surface', theme[state.mode]);
+        swatch.style.setProperty('--swatch-text', theme[state.mode === 'dark' ? 'light' : 'dark']);
+      }
       control.append(swatch);
       pressed(control, state.theme === key);
       panelBody.append(control);
     }
+    const customColors = node('section', 'custom-colors');
+    customColors.append(node('h3', '', 'Make your own colors'));
+    customColors.append(node('p', '', 'Dark and light colors switch roles in light mode.'));
+    for (const [key, labelText] of [
+      ['dark', 'Dark color'], ['light', 'Light color'], ['error', 'Error color'],
+    ]) {
+      const label = node('label', 'custom-color-control', labelText);
+      const input = node('input', 'custom-color-input');
+      input.type = 'color';
+      input.value = state.customColors[key];
+      input.setAttribute('aria-label', labelText);
+      input.addEventListener('input', () => {
+        state.customColors[key] = input.value.toLowerCase();
+        applyTheme('custom');
+        panelBody.querySelectorAll('[data-action=theme]').forEach(choice => pressed(choice, choice.dataset.value === 'custom'));
+        const swatch = panelBody.querySelector('.custom-swatch');
+        if (swatch) updateCustomSwatch(swatch);
+        updateCustomContrast(contrastNote);
+        save();
+      });
+      label.append(input);
+      customColors.append(label);
+    }
+    const contrastNote = node('p', 'custom-color-note');
+    contrastNote.setAttribute('role', 'status');
+    contrastNote.setAttribute('aria-live', 'polite');
+    customColors.append(contrastNote);
+    updateCustomContrast(contrastNote);
+    panelBody.append(customColors);
   } else if (panel === 'new-game') {
     if (game.started && !game.won) panelBody.append(node('p', '', 'Choosing a level replaces this puzzle.'));
     levels.forEach((level, index) => panelBody.append(panelButton(level, 'new-game', 'Plus', index)));
