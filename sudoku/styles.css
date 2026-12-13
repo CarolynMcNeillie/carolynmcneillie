@@ -360,3 +360,5 @@ svg {
 .custom-color-note.low-contrast {
   font-weight: 600;
 }
+
+.pending-scores { margin: 10px 0; font-size: .875rem; line-height: 1.45; }

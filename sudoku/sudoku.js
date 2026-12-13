@@ -13,6 +13,7 @@ const themes = {
 };
 const defaultCustomColors = { dark: '#53152e', light: '#fff2e6', error: '#ad102f' };
 const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game', 'install-help': 'Add to Home Screen' };
 const preferences = [
   ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
@@ -44,6 +45,8 @@ state.customColors = { ...defaultCustomColors, ...(state.customColors || {}) };
 for (const key of Object.keys(defaultCustomColors)) {
   if (!/^#[0-9a-f]{6}$/i.test(state.customColors[key])) state.customColors[key] = defaultCustomColors[key];
 }
+state.pendingScores = Array.isArray(state.pendingScores) ? state.pendingScores.filter(score => score && typeof score.id === 'string' && typeof score.name === 'string' && Number.isInteger(score.level) && Number.isSafeInteger(score.ms)) : [];
+state.pendingScoreMessage = typeof state.pendingScoreMessage === 'string' ? state.pendingScoreMessage : '';
 applyTheme(state.theme);
 let panel = '';
 let rank = 0;
@@ -57,7 +60,7 @@ const clock = createPlayClock(elapsed => {
 });
 
 function load() {
-  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark', customColors: { ...defaultCustomColors } };
+  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark', customColors: { ...defaultCustomColors }, pendingScores: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.game?.values?.length === 81 && saved.game.clues?.length === 81 &&
@@ -396,6 +399,11 @@ function renderPanel() {
     const install = panelButton(isInstalled() ? 'Already on Home Screen' : 'Add to Home Screen', 'install', isInstalled() ? 'Check' : 'Plus');
     install.disabled = isInstalled();
     menu.append(install);
+    if (state.pendingScores.length) {
+      const count = state.pendingScores.length;
+      menu.append(node('p', 'pending-scores', `${count} ${count === 1 ? 'time is' : 'times are'} saved on this device and will be checked when you’re online.`));
+    }
+    if (state.pendingScoreMessage) menu.append(node('p', 'pending-scores', state.pendingScoreMessage));
     if (game.won) menu.append(panelButton('View result', 'panel', 'Check', 'solved'));
     panelBody.append(menu);
   } else if (panel === 'install-help') {
@@ -519,13 +527,37 @@ function renderPanel() {
     const records = node('div');
     records.id = 'score-rows';
     records.setAttribute('aria-live', 'polite');
-    panelBody.append(tabs, records);
+    panelBody.append(tabs);
+    if (state.pendingScores.length) {
+      const count = state.pendingScores.length;
+      panelBody.append(node('p', 'pending-scores', `${count} ${count === 1 ? 'time is' : 'times are'} saved on this device and will be checked when you’re online.`));
+    }
+    panelBody.append(records);
     loadScores(records);
   }
   const status = node('p', 'status');
   status.id = 'panel-status';
   status.setAttribute('role', 'status');
   panelBody.append(status);
+}
+
+function addScoreEntry(game, notice, next, message) {
+  notice.textContent = message;
+  if (message.startsWith('New record!')) notice.classList.add('record-eligible');
+  const form = node('form');
+  const label = node('label', '', 'Nickname for the public scoreboard');
+  label.htmlFor = 'nickname';
+  const nickname = node('input');
+  nickname.id = nickname.name = 'nickname';
+  nickname.required = true;
+  nickname.maxLength = 18;
+  nickname.autocomplete = 'nickname';
+  nickname.value = state.name || '';
+  const post = button('Post time', '', 'action primary');
+  post.type = 'submit';
+  form.append(label, nickname, post);
+  form.addEventListener('submit', submitScore);
+  panelBody.insertBefore(form, next);
 }
 
 async function checkTopTen(game, notice, next) {
@@ -542,24 +574,14 @@ async function checkTopTen(game, notice, next) {
       notice.textContent = 'This time didn’t make the top ten.';
       return;
     }
-    notice.textContent = 'New record! Add your name to the top ten.';
-    notice.classList.add('record-eligible');
-    const form = node('form');
-    const label = node('label', '', 'Nickname for the public scoreboard');
-    label.htmlFor = 'nickname';
-    const nickname = node('input');
-    nickname.id = nickname.name = 'nickname';
-    nickname.required = true;
-    nickname.maxLength = 18;
-    nickname.autocomplete = 'nickname';
-    nickname.value = state.name || '';
-    const post = button('Post time', '', 'action primary');
-    post.type = 'submit';
-    form.append(label, nickname, post);
-    form.addEventListener('submit', submitScore);
-    panelBody.insertBefore(form, next);
-  } catch {
-    if (!request.signal.aborted) notice.textContent = 'The scoreboard couldn’t be checked right now.';
+    addScoreEntry(game, notice, next, 'New record! Add your name to the top ten.');
+  } catch (error) {
+    if (request.signal.aborted) return;
+    if (!navigator.onLine || error instanceof TypeError) {
+      addScoreEntry(game, notice, next, 'Offline. Add your name and we’ll check this time when you reconnect.');
+    } else {
+      notice.textContent = 'The scoreboard couldn’t be checked right now.';
+    }
   }
 }
 
@@ -596,19 +618,76 @@ async function submitScore(event) {
   const submit = event.currentTarget.querySelector('[type=submit]');
   if (!name || submit.disabled || game.posted) return;
   submit.disabled = true;
+  const score = {name, id: game.id, level, ms: Math.round(game.ms)};
   try {
-    const response = await fetch(scoresUrl, {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name, id: game.id, level, ms: Math.round(game.ms)}),
-    });
-    if (!response.ok) throw new Error('Could not save score');
-    game.posted = true;
-    state.name = name;
-    save();
-  } catch {
-    // Starting a new puzzle is the result dialog’s action after a submit attempt.
+    if (!navigator.onLine) {
+      queueScore(score);
+    } else {
+      const response = await fetch(scoresUrl, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(score),
+      });
+      if (!response.ok) {
+        if (response.status >= 500) queueScore(score);
+        else throw new Error('Could not save score');
+      } else {
+        game.posted = true;
+        state.name = name;
+        save();
+      }
+    }
+  } catch (error) {
+    if (!navigator.onLine || error instanceof TypeError) queueScore(score);
   } finally {
     if (panel === 'solved' && state.game === game) newGame(level);
+  }
+}
+
+function queueScore(score) {
+  if (!state.pendingScores.some(item => item.id === score.id)) state.pendingScores.push(score);
+  state.name = score.name;
+  state.pendingScoreMessage = '';
+  save();
+}
+
+let syncingPendingScores = false;
+async function syncPendingScores() {
+  if (isThemePreview || !navigator.onLine || syncingPendingScores || !state.pendingScores.length) return;
+  syncingPendingScores = true;
+  try {
+    for (const score of [...state.pendingScores]) {
+      try {
+        const rankingResponse = await fetch(scoresUrl + '?level=' + score.level);
+        if (!rankingResponse.ok) break;
+        const scores = await rankingResponse.json();
+        if (scores.length >= 10 && !(score.ms < scores[9]?.ms)) {
+          state.pendingScores = state.pendingScores.filter(item => item.id !== score.id);
+          state.pendingScoreMessage = 'An offline time didn’t make the top ten.';
+          save();
+          continue;
+        }
+        const response = await fetch(scoresUrl, {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(score),
+        });
+        if (response.ok) {
+          state.pendingScores = state.pendingScores.filter(item => item.id !== score.id);
+          state.name = score.name;
+          state.pendingScoreMessage = 'An offline time was posted to the scoreboard.';
+          save();
+          continue;
+        }
+        if (response.status >= 500) break;
+        state.pendingScores = state.pendingScores.filter(item => item.id !== score.id);
+        state.pendingScoreMessage = 'An offline time could not be accepted and was removed.';
+        save();
+      } catch {
+        break;
+      }
+    }
+  } finally {
+    syncingPendingScores = false;
+    if (panel === 'menu' || panel === 'scores') renderPanel();
   }
 }
 
@@ -693,3 +772,5 @@ dialog.addEventListener('cancel', event => { event.preventDefault(); closePanel(
 
 if (state.sound) preloadAudio();
 renderBoard();
+window.addEventListener('online', syncPendingScores);
+syncPendingScores();
