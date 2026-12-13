@@ -415,7 +415,8 @@ function renderPanel() {
     for (const [key, labelText] of [
       ['dark', 'Dark color'], ['light', 'Light color'], ['error', 'Error color'],
     ]) {
-      const label = node('label', 'custom-color-control', labelText);
+      const label = node('label', 'custom-color-control');
+      label.append(node('span', 'custom-color-label', labelText));
       const input = node('input', 'custom-color-input');
       input.type = 'color';
       input.value = state.customColors[key];

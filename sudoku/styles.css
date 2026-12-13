@@ -333,14 +333,16 @@ svg {
   font-size: .875rem;
 }
 .panel-content label.custom-color-control {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
   align-items: center;
-  justify-content: space-between;
   gap: var(--gap);
   min-height: 48px;
   border-top: 1px solid var(--rule);
 }
+.custom-color-label { min-width: 0; }
 .custom-color-input {
+  justify-self: end;
   width: 54px;
   height: 38px;
   margin: 0;
