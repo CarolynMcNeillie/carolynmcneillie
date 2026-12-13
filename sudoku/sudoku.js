@@ -93,8 +93,9 @@ function applyTheme(key, mode = state.mode) {
     main.style.removeProperty('--error');
     main.style.removeProperty('--error-text');
   }
-  document.querySelector('meta[name=theme-color]').content =
-    theme === 'custom' ? state.customColors[appearance] : themes[theme][appearance];
+  const pageSurface = theme === 'custom' ? state.customColors[appearance] : themes[theme][appearance];
+  document.documentElement.style.setProperty('--page-surface', pageSurface);
+  document.querySelector('meta[name=theme-color]').content = pageSurface;
 }
 
 function luminance(hex) {

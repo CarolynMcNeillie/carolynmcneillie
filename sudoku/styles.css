@@ -14,6 +14,8 @@
   --target: 44px;
   --radius: 5px;
   --rule-width: 1px;
+  --page-surface: #53152e;
+  background-color: var(--page-surface);
   color-scheme: dark;
 }
 [data-mode="dark"] {
@@ -60,7 +62,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; background-color: var(--page-surface); }
 h1, h2 { margin: 0; line-height: 1; letter-spacing: -.06em; }
 p { font-size: .9375rem; line-height: 1.5; }
 button, input { font: inherit; color: inherit; }
