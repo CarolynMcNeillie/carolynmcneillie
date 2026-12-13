@@ -332,7 +332,7 @@ svg {
   margin: 0 0 8px;
   font-size: .875rem;
 }
-.custom-color-control {
+.panel-content label.custom-color-control {
   display: flex;
   align-items: center;
   justify-content: space-between;
