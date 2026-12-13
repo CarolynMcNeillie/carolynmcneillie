@@ -35,8 +35,8 @@
 
 [data-theme] {
   --match: color-mix(in srgb, var(--text) 10%, var(--surface));
-  --error: #ad102f;
-  --error-text: #fff2e6;
+  --error: #ef7867;
+  --error-text: #53152e;
   --selected: var(--text);
   --selected-text: var(--surface);
   --rule: color-mix(in srgb, var(--text) 75%, var(--surface));
@@ -50,8 +50,6 @@
 
 [data-theme="orbit"][data-mode="dark"] {
   --match: #732043;
-  --error: #ad102f;
-  --error-text: var(--tone-light);
   --rule: color-mix(in srgb, var(--text) 23%, var(--surface));
   --frame: color-mix(in srgb, var(--text) 32%, var(--surface));
   --division: color-mix(in srgb, var(--text) 75%, var(--surface));
