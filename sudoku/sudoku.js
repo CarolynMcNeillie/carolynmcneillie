@@ -18,7 +18,7 @@ const themes = {
   limon: { name: 'Limon', dark: '#27411e', light: '#d8f36a' },
 };
 const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
-const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Solved', 'new-game': 'New game' };
+const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game' };
 const preferences = [
   ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
   ['guides', 'Highlight row, column and box'], ['touch', 'Haptics'],
@@ -328,6 +328,7 @@ function renderPanel() {
   const game = state.game;
   panelBody.replaceChildren();
   title.textContent = titles[panel];
+  dialog.classList.toggle('result-panel', panel === 'solved');
   if (panel === 'menu') {
     const menu = node('nav', 'game-menu');
     menu.setAttribute('aria-label', 'Game menu');
@@ -388,28 +389,17 @@ function renderPanel() {
     const result = node('div', 'result-time');
     result.append(node('span', '', levels[game.level]), node('strong', '', formatTime(game.ms)));
     panelBody.append(result);
-    if (state.best[game.level] === game.ms) panelBody.append(node('p', '', 'Personal best'));
-    if (isThemePreview) panelBody.append(node('p', '', 'Scores stay out of the live scoreboard in this preview.'));
-    else if (game.posted) panelBody.append(button('View scoreboard', 'view-scores', 'action'));
-    else {
-      const form = node('form');
-      const label = node('label', '', 'Nickname for the public scoreboard');
-      label.htmlFor = 'nickname';
-      const nickname = node('input');
-      nickname.id = nickname.name = 'nickname';
-      nickname.required = true;
-      nickname.maxLength = 18;
-      nickname.autocomplete = 'nickname';
-      nickname.value = state.name || '';
-      const post = button('Post time', '', 'action primary');
-      post.type = 'submit';
-      form.append(label, nickname, post);
-      form.addEventListener('submit', submitScore);
-      panelBody.append(form);
+    if (state.best[game.level] === game.ms) panelBody.append(node('p', 'personal-best', 'Personal best'));
+    const next = button('New game', 'new-game', 'action');
+    next.dataset.value = String(game.level);
+    if (isThemePreview) {
+      panelBody.append(node('p', 'record-note', 'Scores stay out of the live scoreboard in this preview.'), next);
+    } else {
+      const notice = node('p', 'record-note', 'Checking the top ten…');
+      notice.setAttribute('role', 'status');
+      panelBody.append(notice, next);
+      checkTopTen(game, notice, next);
     }
-    const next = button('New game', 'panel', 'action');
-    next.dataset.value = 'new-game';
-    panelBody.append(next);
   } else if (panel === 'scores') {
     const tabs = node('nav', 'score-levels');
     tabs.setAttribute('aria-label', 'Scoreboard difficulty');
@@ -429,6 +419,41 @@ function renderPanel() {
   status.id = 'panel-status';
   status.setAttribute('role', 'status');
   panelBody.append(status);
+}
+
+async function checkTopTen(game, notice, next) {
+  scoreRequest?.abort();
+  const request = new AbortController();
+  scoreRequest = request;
+  try {
+    const response = await fetch(scoresUrl + '?level=' + game.level, { signal: request.signal });
+    if (!response.ok) throw new Error('Scoreboard unavailable');
+    const scores = await response.json();
+    if (request.signal.aborted || panel !== 'solved' || state.game !== game) return;
+    const eligible = scores.length < 10 || Math.round(game.ms) < scores[9]?.ms;
+    if (!eligible) {
+      notice.textContent = 'This time didn’t make the top ten.';
+      return;
+    }
+    notice.textContent = 'New record! Add your name to the top ten.';
+    notice.classList.add('record-eligible');
+    const form = node('form');
+    const label = node('label', '', 'Nickname for the public scoreboard');
+    label.htmlFor = 'nickname';
+    const nickname = node('input');
+    nickname.id = nickname.name = 'nickname';
+    nickname.required = true;
+    nickname.maxLength = 18;
+    nickname.autocomplete = 'nickname';
+    nickname.value = state.name || '';
+    const post = button('Post time', '', 'action primary');
+    post.type = 'submit';
+    form.append(label, nickname, post);
+    form.addEventListener('submit', submitScore);
+    panelBody.insertBefore(form, next);
+  } catch {
+    if (!request.signal.aborted) notice.textContent = 'The scoreboard couldn’t be checked right now.';
+  }
 }
 
 async function loadScores(records) {
@@ -459,25 +484,24 @@ async function loadScores(records) {
 async function submitScore(event) {
   event.preventDefault();
   const game = state.game;
+  const level = game.level;
   const name = new FormData(event.currentTarget).get('nickname').trim();
   const submit = event.currentTarget.querySelector('[type=submit]');
-  const status = document.querySelector('#panel-status');
   if (!name || submit.disabled || game.posted) return;
   submit.disabled = true;
-  status.textContent = 'Saving…';
   try {
     const response = await fetch(scoresUrl, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name, id: game.id, level: game.level, ms: Math.round(game.ms)}),
+      body: JSON.stringify({name, id: game.id, level, ms: Math.round(game.ms)}),
     });
     if (!response.ok) throw new Error('Could not save score');
     game.posted = true;
     state.name = name;
     save();
-    if (panel === 'solved' && state.game === game) openPanel('scores');
   } catch {
-    status.textContent = 'Could not save your time. Please try again.';
-    submit.disabled = false;
+    // Starting a new puzzle is the result dialog’s action after a submit attempt.
+  } finally {
+    if (panel === 'solved' && state.game === game) newGame(level);
   }
 }
 
