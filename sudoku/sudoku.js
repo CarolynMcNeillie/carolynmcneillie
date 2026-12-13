@@ -1,6 +1,6 @@
 import { complete, digits, levels, move, peer, start } from './game.js';
 import { createPlayClock } from './clock.js';
-import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js';
+import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js?v=3';
 
 const storageKey = 'sudoku1';
 const themes = {

@@ -50,7 +50,7 @@ export async function playAudio(cue) {
   preloadAudio();
   stopAudio();
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
     if (AudioEngine && (!context || context.state === 'closed')) {
       context = new AudioEngine({ latencyHint: 'interactive' });
