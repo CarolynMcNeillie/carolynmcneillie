@@ -272,8 +272,33 @@ svg {
 [aria-checked="true"] .switch-shape::before { margin-inline-start: auto; background: var(--surface); }
 .score-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
 .score-levels button { min-width: 0; padding: 0 2px; border-radius: 0; font-size: .875rem; }
-.result-time { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap); }
-.result-time strong { font-size: clamp(34px, 10vw, 52px); letter-spacing: -.05em; }
+.result-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 18px;
+  padding: 8px 0;
+  text-align: center;
+}
+.result-time span { font-size: 1.125rem; }
+.result-time strong { font-size: clamp(60px, 17vw, 94px); line-height: 1; letter-spacing: -.05em; }
+.personal-best, .record-note { margin: 0 0 18px; text-align: center; }
+.personal-best { font-size: .875rem; }
+.record-note { font-size: 1.0625rem; font-weight: 600; }
+.panel-content label { display: block; }
+.panel.result-panel .panel-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 #nickname {
   width: 100%;
   margin-top: 7px;
