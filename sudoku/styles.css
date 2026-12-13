@@ -102,7 +102,7 @@ svg {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: var(--edge) env(safe-area-inset-right) var(--edge) env(safe-area-inset-left);
+  padding: calc(var(--edge) + env(safe-area-inset-top)) env(safe-area-inset-right) calc(var(--edge) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
   background: var(--surface);
   color: var(--text);
   font: 1rem var(--font);
