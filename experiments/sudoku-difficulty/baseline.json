@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261230,
+  "n": 1000,
+  "legacyGameBlob": "78cf96cac66f445895293fcd3148b13c11c78a1d",
+  "levels": [
+    {
+      "level": "Easy",
+      "n": 1000,
+      "unique": 1000,
+      "duplicate": 0,
+      "clues": {
+        "min": 44,
+        "median": 44,
+        "p95": 44,
+        "max": 44
+      },
+      "buckets": {
+        "singles": 1000,
+        "lockedOrPair": 0,
+        "subsets": 0,
+        "fishOrWing": 0,
+        "stalled": 0
+      },
+      "solvedScores": {
+        "min": 37,
+        "median": 37,
+        "p95": 37,
+        "max": 40
+      },
+      "generationMs": {
+        "min": 0.21093200000007073,
+        "median": 0.2726920000000064,
+        "p95": 0.5396800000000894,
+        "max": 23.447906999999987
+      },
+      "gradingMs": {
+        "min": 0.24588300000004892,
+        "median": 0.4567749999998796,
+        "p95": 1.8190120000000434,
+        "max": 12.755508999999961
+      },
+      "histogram": {
+        "nakedSingle": 36991,
+        "hiddenSingle": 9
+      }
+    },
+    {
+      "level": "Medium",
+      "n": 1000,
+      "unique": 1000,
+      "duplicate": 0,
+      "clues": {
+        "min": 36,
+        "median": 36,
+        "p95": 36,
+        "max": 36
+      },
+      "buckets": {
+        "singles": 986,
+        "lockedOrPair": 1,
+        "subsets": 0,
+        "fishOrWing": 2,
+        "stalled": 11
+      },
+      "solvedScores": {
+        "min": 45,
+        "median": 45,
+        "p95": 51,
+        "max": 99
+      },
+      "generationMs": {
+        "min": 0.2794330000001537,
+        "median": 0.44290299999988747,
+        "p95": 0.9014649999999165,
+        "max": 11.056609999999864
+      },
+      "gradingMs": {
+        "min": 0.2971979999999803,
+        "median": 0.4792290000000321,
+        "p95": 1.4157999999999902,
+        "max": 7.148597000000109
+      },
+      "histogram": {
+        "nakedSingle": 43837,
+        "hiddenSingle": 881,
+        "lockedCandidate": 16,
+        "nakedTriple": 2,
+        "xyWing": 4,
+        "nakedPair": 6,
+        "xWing": 3,
+        "hiddenPair": 1
+      }
+    },
+    {
+      "level": "Hard",
+      "n": 1000,
+      "unique": 1000,
+      "duplicate": 0,
+      "clues": {
+        "min": 30,
+        "median": 30,
+        "p95": 30,
+        "max": 30
+      },
+      "buckets": {
+        "singles": 851,
+        "lockedOrPair": 35,
+        "subsets": 1,
+        "fishOrWing": 24,
+        "stalled": 89
+      },
+      "solvedScores": {
+        "min": 51,
+        "median": 57,
+        "p95": 72,
+        "max": 181
+      },
+      "generationMs": {
+        "min": 0.40103199999975914,
+        "median": 0.8188289999998233,
+        "p95": 1.8710700000001452,
+        "max": 5.023946000000251
+      },
+      "gradingMs": {
+        "min": 0.33144399999991947,
+        "median": 0.5463050000003022,
+        "p95": 1.7228139999997438,
+        "max": 14.483686999999918
+      },
+      "histogram": {
+        "hiddenSingle": 6489,
+        "nakedSingle": 41840,
+        "lockedCandidate": 296,
+        "xWing": 17,
+        "xyWing": 40,
+        "nakedPair": 71,
+        "hiddenPair": 28,
+        "hiddenTriple": 1,
+        "nakedTriple": 3,
+        "swordfish": 1
+      }
+    },
+    {
+      "level": "Expert",
+      "n": 1000,
+      "unique": 1000,
+      "duplicate": 0,
+      "clues": {
+        "min": 25,
+        "median": 25,
+        "p95": 26,
+        "max": 28
+      },
+      "buckets": {
+        "singles": 488,
+        "lockedOrPair": 151,
+        "subsets": 17,
+        "fishOrWing": 39,
+        "stalled": 305
+      },
+      "solvedScores": {
+        "min": 54,
+        "median": 72,
+        "p95": 114,
+        "max": 197
+      },
+      "generationMs": {
+        "min": 0.7049750000005588,
+        "median": 2.9801470000002155,
+        "p95": 9.589054999999462,
+        "max": 43.703669000000446
+      },
+      "gradingMs": {
+        "min": 0.3892169999999169,
+        "median": 0.722671999999875,
+        "p95": 1.7447320000001127,
+        "max": 37.079492000000755
+      },
+      "histogram": {
+        "nakedSingle": 32032,
+        "hiddenSingle": 12589,
+        "lockedCandidate": 1596,
+        "hiddenPair": 157,
+        "xyWing": 90,
+        "nakedPair": 236,
+        "xWing": 40,
+        "nakedTriple": 34,
+        "swordfish": 3,
+        "hiddenTriple": 5
+      }
+    }
+  ]
+}
