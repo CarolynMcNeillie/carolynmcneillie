@@ -1,5 +1,6 @@
 import { complete, digits, levels, move, peer, start } from './game.js';
 import { createPlayClock } from './clock.js';
+import { ACTIVE_VERSION, versionOf, scoreUrl, scoreFromGame, bestTimes, recordBest } from './score-version.js';
 import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js?v=3';
 
 const storageKey = 'sudoku1';
@@ -12,7 +13,6 @@ const themes = {
   custom: { name: 'Custom', dark: '#53152e', light: '#fff2e6' },
 };
 const defaultCustomColors = { dark: '#53152e', light: '#fff2e6', error: '#ad102f' };
-const scoresUrl = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game', 'install-help': 'Add to Home Screen' };
 const preferences = [
@@ -326,7 +326,7 @@ function gameAction(action, value, nativeTap) {
       suspend();
       game.won = true;
       state.wins++;
-      state.best[game.level] = Math.min(state.best[game.level] ?? Infinity, game.ms);
+      recordBest(state, game);
       openPanel('solved');
     }
   } else if (action === 'digit') {
@@ -493,7 +493,7 @@ function renderPanel() {
     const stats = [
       ['Games played', state.played], ['Wins', state.wins],
       ['Win rate', Math.round(100 * state.wins / (state.played || 1)) + '%'], ['Time played', formatTime(state.total)],
-      ...levels.map((label, index) => [label + ' best', state.best[index] == null ? '—' : formatTime(state.best[index])]),
+      ...levels.map((label, index) => [label + ' best', bestTimes(state, ACTIVE_VERSION)[index] == null ? '—' : formatTime(bestTimes(state, ACTIVE_VERSION)[index])]),
     ];
     for (const [label, value] of stats) {
       const row = node('div', 'panel-row');
@@ -505,11 +505,11 @@ function renderPanel() {
     const result = node('div', 'result-time');
     result.append(node('span', '', levels[game.level]), node('strong', '', formatTime(game.ms)));
     panelBody.append(result);
-    if (state.best[game.level] === game.ms) panelBody.append(node('p', 'personal-best', 'Personal best'));
+    if (bestTimes(state, versionOf(game))[game.level] === game.ms) panelBody.append(node('p', 'personal-best', 'Personal best'));
     const next = button('New game', 'new-game', 'action');
     next.dataset.value = String(game.level);
-    if (isThemePreview) {
-      panelBody.append(node('p', 'record-note', 'Scores stay out of the live scoreboard in this preview.'), next);
+    if (isThemePreview || !versionOf(game)) {
+      panelBody.append(node('p', 'record-note', isThemePreview ? 'Scores stay out of the live scoreboard in this preview.' : 'This puzzle is not eligible for the scoreboard.'), next);
     } else {
       const notice = node('p', 'record-note', 'Checking the top ten…');
       notice.setAttribute('role', 'status');
@@ -566,7 +566,7 @@ async function checkTopTen(game, notice, next) {
   const request = new AbortController();
   scoreRequest = request;
   try {
-    const response = await fetch(scoresUrl + '?level=' + game.level, { signal: request.signal });
+    const response = await fetch(scoreUrl(versionOf(game), game.level), { signal: request.signal });
     if (!response.ok) throw new Error('Scoreboard unavailable');
     const scores = await response.json();
     if (request.signal.aborted || panel !== 'solved' || state.game !== game) return;
@@ -596,7 +596,7 @@ async function loadScores(records) {
   scoreRequest = request;
   records.textContent = 'Loading…';
   try {
-    const response = await fetch(scoresUrl + '?level=' + rank, { signal: request.signal });
+    const response = await fetch(scoreUrl(ACTIVE_VERSION, rank), { signal: request.signal });
     if (!response.ok) throw new Error('Scoreboard unavailable');
     const scores = await response.json();
     if (request.signal.aborted) return;
@@ -619,12 +619,14 @@ async function submitScore(event) {
   const submit = event.currentTarget.querySelector('[type=submit]');
   if (!name || submit.disabled || game.posted) return;
   submit.disabled = true;
-  const score = {name, id: game.id, level, ms: Math.round(game.ms)};
+  const version = versionOf(game);
+  if (!version) { submit.disabled = false; return; }
+  const score = scoreFromGame(game, name);
   try {
     if (!navigator.onLine) {
       queueScore(score);
     } else {
-      const response = await fetch(scoresUrl, {
+      const response = await fetch(scoreUrl(version), {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(score),
       });
@@ -657,8 +659,10 @@ async function syncPendingScores() {
   syncingPendingScores = true;
   try {
     for (const score of [...state.pendingScores]) {
+      const version = versionOf(score);
+      if (!version) continue; // Keep unsupported future-version scores locally; never misroute.
       try {
-        const rankingResponse = await fetch(scoresUrl + '?level=' + score.level);
+        const rankingResponse = await fetch(scoreUrl(version, score.level));
         if (!rankingResponse.ok) break;
         const scores = await rankingResponse.json();
         if (scores.length >= 10 && !(score.ms < scores[9]?.ms)) {
@@ -667,7 +671,7 @@ async function syncPendingScores() {
           save();
           continue;
         }
-        const response = await fetch(scoresUrl, {
+        const response = await fetch(scoreUrl(version), {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify(score),
         });
