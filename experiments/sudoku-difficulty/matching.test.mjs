@@ -26,6 +26,6 @@ test('all bank modules and entrypoint included in service worker pre-cache',()=>
  const shell=sw.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1];
  const files=[...shell.matchAll(/'([^']+)'/g)].map(x=>x[1]);
  for(const f of files){assert.ok(existsSync(new URL(f.split('?')[0],dir)),f);}
- for(const f of ['puzzle-bank.js','puzzles-easy.js','puzzles-medium.js','puzzles-hard.js','puzzles-expert.js','score-version.js','game.js'])assert.ok(files.includes('./'+f));
+ for(const f of ['puzzle-bank.js','puzzles-easy.js','puzzles-medium.js','puzzles-hard.js','puzzles-expert.js','score-version.js?v=8','game.js?v=8'])assert.ok(files.includes('./'+f));
  assert.ok(files.includes('./sudoku.js?v=8'));
 });

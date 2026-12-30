@@ -1,6 +1,6 @@
-import { complete, digits, levels, matchesSelected, move, peer, start } from './game.js';
+import { complete, digits, levels, matchesSelected, move, peer, start } from './game.js?v=8';
 import { createPlayClock } from './clock.js';
-import { ACTIVE_VERSION, versionOf, scoreUrl, scoreFromGame, bestTimes, recordBest } from './score-version.js';
+import { ACTIVE_VERSION, versionOf, scoreUrl, scoreFromGame, bestTimes, recordBest } from './score-version.js?v=8';
 import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js?v=3';
 
 const storageKey = 'sudoku1';
