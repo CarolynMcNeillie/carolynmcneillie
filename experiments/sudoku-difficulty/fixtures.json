@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "graderVersion": "lab-v1",
+  "fixtures": [
+    {
+      "id": "0-singles",
+      "sourceLevel": "Easy",
+      "puzzle": "081204605260870409000596800100465702090087156750012300029640507500700003000009008",
+      "solution": "981234675265871439347596821138465792492387156756912384829643517514728963673159248",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "nakedSingle",
+        "score": 37,
+        "stepCount": 37,
+        "histogram": {
+          "nakedSingle": 37
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-nakedSingle",
+      "sourceLevel": "Easy",
+      "puzzle": "081204605260870409000596800100465702090087156750012300029640507500700003000009008",
+      "solution": "981234675265871439347596821138465792492387156756912384829643517514728963673159248",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "nakedSingle",
+        "score": 37,
+        "stepCount": 37,
+        "histogram": {
+          "nakedSingle": 37
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-hiddenSingle",
+      "sourceLevel": "Easy",
+      "puzzle": "567008009008009605090006841679832504801005096420060008000100402012684953080000100",
+      "solution": "567418329148329675293576841679832514831745296425961738356197482712684953984253167",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "hiddenSingle",
+        "score": 39,
+        "stepCount": 37,
+        "histogram": {
+          "nakedSingle": 35,
+          "hiddenSingle": 2
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "1-singles",
+      "sourceLevel": "Medium",
+      "puzzle": "610405800050130760000007000075003090240950087300026140000080051020000608501000920",
+      "solution": "617495832952138764834267519175843296246951387398726145769382451423519678581674923",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "nakedSingle",
+        "score": 45,
+        "stepCount": 45,
+        "histogram": {
+          "nakedSingle": 45
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "1-fishOrWing",
+      "sourceLevel": "Medium",
+      "puzzle": "200000400405089003300506080002060938980000006006000001000090164004173800821054007",
+      "solution": "268317459475289613319546782142765938983421576756938241537892164694173825821654397",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 99,
+        "stepCount": 48,
+        "histogram": {
+          "nakedSingle": 38,
+          "hiddenSingle": 7,
+          "lockedCandidate": 1,
+          "nakedTriple": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-lockedCandidate",
+      "sourceLevel": "Medium",
+      "puzzle": "200000400405089003300506080002060938980000006006000001000090164004173800821054007",
+      "solution": "268317459475289613319546782142765938983421576756938241537892164694173825821654397",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 99,
+        "stepCount": 48,
+        "histogram": {
+          "nakedSingle": 38,
+          "hiddenSingle": 7,
+          "lockedCandidate": 1,
+          "nakedTriple": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-nakedTriple",
+      "sourceLevel": "Medium",
+      "puzzle": "200000400405089003300506080002060938980000006006000001000090164004173800821054007",
+      "solution": "268317459475289613319546782142765938983421576756938241537892164694173825821654397",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 99,
+        "stepCount": 48,
+        "histogram": {
+          "nakedSingle": 38,
+          "hiddenSingle": 7,
+          "lockedCandidate": 1,
+          "nakedTriple": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-xyWing",
+      "sourceLevel": "Medium",
+      "puzzle": "200000400405089003300506080002060938980000006006000001000090164004173800821054007",
+      "solution": "268317459475289613319546782142765938983421576756938241537892164694173825821654397",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 99,
+        "stepCount": 48,
+        "histogram": {
+          "nakedSingle": 38,
+          "hiddenSingle": 7,
+          "lockedCandidate": 1,
+          "nakedTriple": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "1-stalled",
+      "sourceLevel": "Medium",
+      "puzzle": "760210400000645000400078100006050041300004690090063008901006004500401206040507000",
+      "solution": "763219485218645973459378162876952341325184697194763528931826754587491236642537819",
+      "expected": {
+        "solved": false,
+        "peak": 3,
+        "hardest": "xWing",
+        "score": 77,
+        "stepCount": 21,
+        "histogram": {
+          "nakedSingle": 9,
+          "hiddenSingle": 6,
+          "lockedCandidate": 2,
+          "nakedPair": 3,
+          "xWing": 1
+        },
+        "remaining": 30
+      }
+    },
+    {
+      "id": "technique-nakedPair",
+      "sourceLevel": "Medium",
+      "puzzle": "760210400000645000400078100006050041300004690090063008901006004500401206040507000",
+      "solution": "763219485218645973459378162876952341325184697194763528931826754587491236642537819",
+      "expected": {
+        "solved": false,
+        "peak": 3,
+        "hardest": "xWing",
+        "score": 77,
+        "stepCount": 21,
+        "histogram": {
+          "nakedSingle": 9,
+          "hiddenSingle": 6,
+          "lockedCandidate": 2,
+          "nakedPair": 3,
+          "xWing": 1
+        },
+        "remaining": 30
+      }
+    },
+    {
+      "id": "technique-xWing",
+      "sourceLevel": "Medium",
+      "puzzle": "760210400000645000400078100006050041300004690090063008901006004500401206040507000",
+      "solution": "763219485218645973459378162876952341325184697194763528931826754587491236642537819",
+      "expected": {
+        "solved": false,
+        "peak": 3,
+        "hardest": "xWing",
+        "score": 77,
+        "stepCount": 21,
+        "histogram": {
+          "nakedSingle": 9,
+          "hiddenSingle": 6,
+          "lockedCandidate": 2,
+          "nakedPair": 3,
+          "xWing": 1
+        },
+        "remaining": 30
+      }
+    },
+    {
+      "id": "1-lockedOrPair",
+      "sourceLevel": "Medium",
+      "puzzle": "502090008006251040000030005085062000004700820129000056900003500043509080058000094",
+      "solution": "532497618876251943491638275785962431364715829129384756917843562643529187258176394",
+      "expected": {
+        "solved": true,
+        "peak": 1,
+        "hardest": "lockedCandidate",
+        "score": 68,
+        "stepCount": 47,
+        "histogram": {
+          "nakedSingle": 32,
+          "hiddenSingle": 13,
+          "lockedCandidate": 2
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-hiddenPair",
+      "sourceLevel": "Medium",
+      "puzzle": "012098043090000000000710009900002710081079300430160902100800000540020831008000407",
+      "solution": "712598643395246178864713529956382714281479365437165982173854296549627831628931457",
+      "expected": {
+        "solved": false,
+        "peak": 2,
+        "hardest": "hiddenPair",
+        "score": 40,
+        "stepCount": 19,
+        "histogram": {
+          "nakedSingle": 6,
+          "hiddenSingle": 12,
+          "hiddenPair": 1
+        },
+        "remaining": 27
+      }
+    },
+    {
+      "id": "2-singles",
+      "sourceLevel": "Hard",
+      "puzzle": "985060700000000080000000602000010060030002000120604003000476309069000040003920806",
+      "solution": "985261734642739185317548692594317268736892451128654973851476329269183547473925816",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "hiddenSingle",
+        "score": 70,
+        "stepCount": 51,
+        "histogram": {
+          "hiddenSingle": 19,
+          "nakedSingle": 32
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "2-stalled",
+      "sourceLevel": "Hard",
+      "puzzle": "000007005520060000376010002800050127000491000060080000050006003080000090007039058",
+      "solution": "941327865528964371376518942894653127732491586165782439259846713683175294417239658",
+      "expected": {
+        "solved": false,
+        "peak": 1,
+        "hardest": "lockedCandidate",
+        "score": 27,
+        "stepCount": 18,
+        "histogram": {
+          "nakedSingle": 12,
+          "hiddenSingle": 5,
+          "lockedCandidate": 1
+        },
+        "remaining": 34
+      }
+    },
+    {
+      "id": "2-fishOrWing",
+      "sourceLevel": "Hard",
+      "puzzle": "009820400040000053703040800005007008400082000208050001001090300906074000000060080",
+      "solution": "659823417842719653713645892165937248497182536238456971571298364986374125324561789",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 113,
+        "stepCount": 53,
+        "histogram": {
+          "nakedSingle": 39,
+          "hiddenSingle": 12,
+          "xWing": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "2-lockedOrPair",
+      "sourceLevel": "Hard",
+      "puzzle": "300000000000613008081407530019000020030500490002000153708005000000102080020700000",
+      "solution": "397258614254613978681497532519374826836521497472869153748935261963142785125786349",
+      "expected": {
+        "solved": true,
+        "peak": 1,
+        "hardest": "lockedCandidate",
+        "score": 89,
+        "stepCount": 55,
+        "histogram": {
+          "hiddenSingle": 18,
+          "nakedSingle": 33,
+          "lockedCandidate": 4
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "2-subsets",
+      "sourceLevel": "Hard",
+      "puzzle": "061024705052706001000005600000002007200060000083470000800009006000017050070000409",
+      "solution": "361824795952736841748195623694582317217963584583471962825349176439617258176258439",
+      "expected": {
+        "solved": true,
+        "peak": 2,
+        "hardest": "hiddenPair",
+        "score": 71,
+        "stepCount": 52,
+        "histogram": {
+          "nakedSingle": 41,
+          "hiddenSingle": 10,
+          "hiddenPair": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-hiddenTriple",
+      "sourceLevel": "Hard",
+      "puzzle": "006005200050000100240300005307000004010000900092008030008907000000403050604052390",
+      "solution": "186795243753246189249381675367529814815634927492178536538917462921463758674852391",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 125,
+        "stepCount": 57,
+        "histogram": {
+          "nakedSingle": 44,
+          "hiddenSingle": 7,
+          "lockedCandidate": 3,
+          "nakedPair": 1,
+          "hiddenTriple": 1,
+          "xyWing": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "technique-swordfish",
+      "sourceLevel": "Hard",
+      "puzzle": "090040000000300405501090803600800240100204930409000000905000010076010000000780009",
+      "solution": "793548162862371495541692873637859241158264937429137658985423716276915384314786529",
+      "expected": {
+        "solved": false,
+        "peak": 3,
+        "hardest": "swordfish",
+        "score": 122,
+        "stepCount": 25,
+        "histogram": {
+          "nakedSingle": 5,
+          "hiddenSingle": 12,
+          "lockedCandidate": 6,
+          "xyWing": 1,
+          "swordfish": 1
+        },
+        "remaining": 34
+      }
+    },
+    {
+      "id": "3-stalled",
+      "sourceLevel": "Expert",
+      "puzzle": "009002000500630000008090000400000306000005104002000090000027069090800002000400570",
+      "solution": "149582637527631948638794251475918326963275184812346795354127869796853412281469573",
+      "expected": {
+        "solved": false,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 85,
+        "stepCount": 28,
+        "histogram": {
+          "nakedSingle": 11,
+          "hiddenSingle": 13,
+          "lockedCandidate": 2,
+          "hiddenPair": 1,
+          "xyWing": 1
+        },
+        "remaining": 32
+      }
+    },
+    {
+      "id": "3-singles",
+      "sourceLevel": "Expert",
+      "puzzle": "000078100034000005007320000500000009000046200006080004475010008000000000002400070",
+      "solution": "269578143834691725157324986541732869398146257726985314475219638613857492982463571",
+      "expected": {
+        "solved": true,
+        "peak": 0,
+        "hardest": "hiddenSingle",
+        "score": 75,
+        "stepCount": 56,
+        "histogram": {
+          "nakedSingle": 37,
+          "hiddenSingle": 19
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "3-lockedOrPair",
+      "sourceLevel": "Expert",
+      "puzzle": "071003890000609000000005006310000480005000000040080900008020000002051000100900700",
+      "solution": "671243895583679124429815376316592487895437261247186953768324519932751648154968732",
+      "expected": {
+        "solved": true,
+        "peak": 1,
+        "hardest": "lockedCandidate",
+        "score": 102,
+        "stepCount": 62,
+        "histogram": {
+          "nakedSingle": 40,
+          "hiddenSingle": 16,
+          "lockedCandidate": 6
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "3-subsets",
+      "sourceLevel": "Expert",
+      "puzzle": "000008500000150030400703090060000003040000000970506200520004000030060009009000008",
+      "solution": "397648512286159734451723896165472983842391675973586241528914367734865129619237458",
+      "expected": {
+        "solved": true,
+        "peak": 2,
+        "hardest": "hiddenPair",
+        "score": 78,
+        "stepCount": 58,
+        "histogram": {
+          "nakedSingle": 49,
+          "hiddenSingle": 7,
+          "lockedCandidate": 1,
+          "hiddenPair": 1
+        },
+        "remaining": 0
+      }
+    },
+    {
+      "id": "3-fishOrWing",
+      "sourceLevel": "Expert",
+      "puzzle": "300000700047130008900008000006020000800093000520000000000000290005700480003010007",
+      "solution": "382946715647135928951278634136527849874693152529481376768354291215769483493812567",
+      "expected": {
+        "solved": true,
+        "peak": 3,
+        "hardest": "xyWing",
+        "score": 175,
+        "stepCount": 65,
+        "histogram": {
+          "nakedSingle": 42,
+          "hiddenSingle": 14,
+          "lockedCandidate": 5,
+          "hiddenPair": 1,
+          "nakedTriple": 1,
+          "xyWing": 2
+        },
+        "remaining": 0
+      }
+    }
+  ]
+}
