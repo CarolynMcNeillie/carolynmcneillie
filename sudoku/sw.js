@@ -1,10 +1,15 @@
-const CACHE_NAME = 'sudoku-shell-v3';
+const CACHE_NAME = 'sudoku-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './styles.css?v=5',
-  './sudoku.js?v=7',
+  './sudoku.js?v=8',
+  './puzzle-bank.js',
+  './puzzles-easy.js',
+  './puzzles-medium.js',
+  './puzzles-hard.js',
+  './puzzles-expert.js',
   './score-version.js',
   './game.js',
   './clock.js',

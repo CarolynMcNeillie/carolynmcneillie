@@ -1,7 +1,7 @@
 export const LEGACY_VERSION = 'legacy-v1';
 export const GRADED_VERSION = 'graded-v1';
-// Flip only when the certified bank and its backend catalog ship together.
-export const ACTIVE_VERSION = LEGACY_VERSION;
+// Certified graded puzzles and the versioned backend ship together.
+export const ACTIVE_VERSION = GRADED_VERSION;
 const endpoint = 'https://sudoku-folio.carolynmcneillie.chatgpt.site/scores';
 
 export function versionOf(gameOrScore) {

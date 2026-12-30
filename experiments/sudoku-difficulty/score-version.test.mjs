@@ -9,7 +9,7 @@ test('legacy game and previously queued score retain the existing endpoint',()=>
   assert.deepEqual(queued,{name:'Sarah',id:'old-uuid',level:3,ms:1000});
   assert.equal(versionOf(queued),LEGACY_VERSION);
   assert.match(scoreUrl(versionOf(queued),queued.level),/\/scores\?level=3$/);
-  assert.equal(ACTIVE_VERSION,LEGACY_VERSION); // stays legacy until bank is ready
+  assert.equal(ACTIVE_VERSION,GRADED_VERSION); // legacy games still use old endpoint
 });
 test('graded game and offline JSON roundtrip retain separate route and puzzle identity',()=>{
   const queue=JSON.parse(JSON.stringify(scoreFromGame(newGame,'Sarah')));

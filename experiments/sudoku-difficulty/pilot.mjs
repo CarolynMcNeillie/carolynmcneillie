@@ -1,6 +1,6 @@
 // Feasibility study: select 20 independently checked puzzles per tier.
 // Provisional local groupings only; no SE rating or production catalog.
-import {start,levels} from '../../sudoku/game.js';
+import {start,levels} from './legacy-game.mjs';
 import {exact,grade} from './grader.mjs';
 import {writeFileSync} from 'node:fs';
 let state=20261231;

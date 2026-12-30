@@ -1,4 +1,4 @@
-import { complete, digits, levels, move, peer, start } from './game.js';
+import { complete, digits, levels, matchesSelected, move, peer, start } from './game.js';
 import { createPlayClock } from './clock.js';
 import { ACTIVE_VERSION, versionOf, scoreUrl, scoreFromGame, bestTimes, recordBest } from './score-version.js';
 import { nativeSwitches, playAudio, preloadAudio, stopAudio } from './audio.js?v=3';
@@ -17,7 +17,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 const titles = { menu: 'Menu', themes: 'Theme', settings: 'Settings', stats: 'Statistics', scores: 'Scoreboard', solved: 'Game result', 'new-game': 'New game', 'install-help': 'Add to Home Screen' };
 const preferences = [
   ['sound', 'Sound effects'], ['errors', 'Show mistakes'],
-  ['guides', 'Highlight row, column and box'], ['touch', 'Haptics'],
+  ['guides', 'Highlight row, column and box'], ['highlightNotes', 'Highlight matching notes'], ['touch', 'Haptics'],
 ];
 const tools = [['Undo', 'Undo2'], ['Erase', 'Eraser'], ['Notes', 'Pencil']];
 
@@ -60,7 +60,7 @@ const clock = createPlayClock(elapsed => {
 });
 
 function load() {
-  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, theme: main.dataset.theme, mode: 'dark', customColors: { ...defaultCustomColors }, pendingScores: [] };
+  const defaults = { played: 0, total: 0, wins: 0, best: [], sound: false, touch: true, errors: true, guides: false, highlightNotes: true, theme: main.dataset.theme, mode: 'dark', customColors: { ...defaultCustomColors }, pendingScores: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.game?.values?.length === 81 && saved.game.clues?.length === 81 &&
@@ -222,7 +222,7 @@ function renderBoard() {
     const mask = game.notes[index];
     const wrong = Boolean(state.errors && value && value !== game.answer[index]);
     const focus = guide && index === game.focus;
-    const matching = value === game.digit && game.mode !== 'Erase';
+    const matching = matchesSelected(value, mask, game.digit, game.mode, state.highlightNotes);
     control.classList.toggle('clue', Boolean(game.clues[index]));
     control.classList.toggle('bad', wrong);
     control.classList.toggle('focus', focus);
@@ -344,7 +344,7 @@ function gameAction(action, value, nativeTap) {
 
 function newGame(level) {
   suspend();
-  state.game = start(level);
+  state.game = start(level, state.game.puzzleId);
   closePanel(false);
   renderBoard();
   save();

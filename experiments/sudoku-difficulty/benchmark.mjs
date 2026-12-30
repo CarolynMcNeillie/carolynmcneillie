@@ -1,4 +1,4 @@
-import {start,levels} from '../../sudoku/game.js';
+import {start,levels} from './legacy-game.mjs';
 import {exact,grade} from './grader.mjs';
 import {writeFileSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';

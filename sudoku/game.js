@@ -1,3 +1,4 @@
+import { banks } from './puzzle-bank.js';
 export const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 export const levels = ['Easy', 'Medium', 'Hard', 'Expert'];
 const clueTargets = [44, 36, 30, 25];
@@ -51,21 +52,27 @@ export function solve(grid, fill = false) {
   return solutions;
 }
 
-export function start(level) {
-  const answer = Array(81).fill(0);
-  solve(answer, true);
-  const clues = [...answer];
-  let remaining = clues.length;
-  for (const index of shuffle(indices)) {
-    clues[index] = 0;
-    if (solve(clues) !== 1) clues[index] = answer[index];
-    else if (--remaining === clueTargets[level]) break;
+export function start(level, previousPuzzleId) {
+  const bank = banks[level];
+  if (!bank?.length) throw new Error('Invalid puzzle level');
+  let entry = bank[Math.floor(Math.random() * bank.length)];
+  if (entry[0] === previousPuzzleId && bank.length > 1) {
+    entry = bank[(bank.indexOf(entry) + 1) % bank.length];
   }
+  const [puzzleId, puzzle, solution] = entry;
+  const clues = Array.from(puzzle, Number);
+  const answer = Array.from(solution, Number);
   const digit = digits.find(value => answer.some((cell, index) => cell === value && !clues[index]));
   return {
     level, answer, clues, values: [...clues], notes: Array(81).fill(0),
     digit, mode: '', history: [], ms: 0, id: crypto.randomUUID(),
+    graderVersion: 'graded-v1', puzzleId,
   };
+}
+
+export function matchesSelected(value, mask, digit, mode, highlightNotes) {
+  return mode !== 'Erase' && (value === digit ||
+    (highlightNotes && !value && Boolean(mask & (1 << digit))));
 }
 
 export function complete(game, digit) {
